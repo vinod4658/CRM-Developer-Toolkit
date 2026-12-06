@@ -25,8 +25,9 @@
     }
     return [...rows.values()];
   }
+  const relevant = () => /^\/(?:setup\/ui\/(?:listDebugLogs\.apexp|listApexTraces\.apexp|debugLogs\.jsp)|lightning\/setup\/(?:ApexDebugLogs|DebugLogs)\/(?:home|page)|07L)\/?$/i.test(location.pathname);
   function mount() {
-    if (!/^\/(?:setup\/ui\/(?:listDebugLogs\.apexp|listApexTraces\.apexp|debugLogs\.jsp)|lightning\/setup\/(?:ApexDebugLogs|DebugLogs)\/(?:home|page)|07L)\/?$/i.test(location.pathname) || document.getElementById(id)) return;
+    if (!relevant() || document.getElementById(id)) return;
     // Match the actual native log table, including when embedded in Lightning.
     const table = [...document.querySelectorAll('table')].filter(t => {
       const heads = [...t.querySelectorAll('th')].map(x => x.textContent.trim().toLowerCase());
@@ -41,7 +42,7 @@
     panel.style.cssText = 'display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:8px;vertical-align:middle;color:#181818;font:12px Arial,sans-serif';
     const stats = document.createElement('span'); stats.textContent = ' (…)';
     const status = document.createElement('span'); status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
-    const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Truly Delete All';
+    const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Clear All Logs';
     const nativeStyle = getComputedStyle(native);
     for (const prop of ['fontFamily','fontSize','fontWeight','lineHeight','padding','borderRadius','borderWidth','borderStyle','boxSizing']) del.style[prop] = nativeStyle[prop];
     del.style.setProperty('height', `${native.getBoundingClientRect().height || 21}px`, 'important'); del.style.boxSizing='border-box'; del.style.minHeight='0'; del.style.margin='0'; del.style.verticalAlign='middle';
@@ -100,5 +101,13 @@
     refreshCount();
   }
   let timer; const observer=new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(mount,200);});
-  observer.observe(document.documentElement,{childList:true,subtree:true}); mount();
+  function routeChanged(){
+    observer.disconnect();clearTimeout(timer);
+    if(!relevant()){document.getElementById(id)?.remove();return;}
+    observer.observe(document.documentElement,{childList:true,subtree:true});mount();
+  }
+  window.navigation?.addEventListener('currententrychange',routeChanged);
+  window.addEventListener('popstate',routeChanged);
+  window.addEventListener('pageshow',routeChanged);
+  routeChanged();
 })();

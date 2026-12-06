@@ -27,7 +27,7 @@ Supports Salesforce Classic and Lightning Experience in Google Chrome and Micros
 
 ### Debug Logs Management
 - View the total number of debug logs.
-- Bulk delete debug logs using the **Truly Delete All** feature.
+- Bulk delete debug logs using the **Clear All Logs** feature.
 - Confirmation required before deletion.
 - Supports Classic and Lightning.
 
@@ -37,6 +37,7 @@ Debug log deletion is irreversible. Use this feature only with appropriate autho
 - On-demand coverage highlighting for Apex Classes and Apex Triggers.
 - Full-line highlighting for covered and uncovered executable lines.
 - Show or hide coverage directly from supported detail pages.
+- When stored coverage reports zero covered lines and positive uncovered lines, all displayed source lines (including comments and blank lines) are highlighted red as a visual fallback, not an executable-line coverage map.
 - Does not automatically execute Apex tests.
 
 ### Salesforce ID Converter

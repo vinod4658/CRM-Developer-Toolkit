@@ -93,11 +93,36 @@
     const raw = new Set(["script","style","iframe","object","textarea","title","xmp","noscript","template","svg","math"]);
     const entities = {amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" ",raquo:"»",rsaquo:"›"};
     const decode = value => value.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi,(all,k)=>{ if(k[0]!=="#") return entities[k.toLowerCase()] ?? all; const n=k[1].toLowerCase()==="x"?parseInt(k.slice(2),16):Number(k.slice(1)); return n>0&&n<=0x10ffff&&!(n>=0xd800&&n<=0xdfff)?String.fromCodePoint(n):"�"; });
-    const tokens = /<!--[\s\S]*?(?:-->|$)|<![^>]*>|<\/?[a-zA-Z][\w:-]*(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+|</g;
-    let match, skipped = null;
+    // Scan each character at most once; reject malformed unfinished tags.
+    function* tokenize(input) {
+      let i=0;
+      while(i<input.length){
+        if(skipped){
+          const end=new RegExp("</"+skipped+"\\s*>","ig");end.lastIndex=i;
+          const found=end.exec(input);if(!found)return;
+          i=end.lastIndex;yield found[0];continue;
+        }
+        const start=i;
+        if(input[i]!=="<"){const end=input.indexOf("<",i);i=end<0?input.length:end;yield input.slice(start,i);continue;}
+        if(input.startsWith("<!--",i)){const end=input.indexOf("-->",i+4);i=end<0?input.length:end+3;continue;}
+        if(!/^<(?:!|\/?[a-zA-Z])/.test(input.slice(i,i+3))){i++;yield "<";continue;}
+        let quote="", closed=false;
+        for(i++;i<input.length;i++){
+          const c=input[i];
+          if(quote){if(c===quote)quote="";continue;}
+          if(c==='"'||c==="'"){quote=c;continue;}
+          if(c==="<")throw new Error("Malformed Setup markup");
+          if(c===">"){i++;closed=true;break;}
+        }
+        if(!closed)throw new Error("Unterminated Setup markup");
+        yield input.slice(start,i);
+      }
+    }
+    let skipped = null, count=0;
     const close = name => { for(let i=stack.length-1;i>0;i--) if(stack[i].localName===name){stack.length=i;return;} };
-    while ((match=tokens.exec(String(html)))!==null) {
-      const token=match[0], tag=/^<(\/?)([a-zA-Z][\w:-]*)/.exec(token);
+    for (const token of tokenize(html)) {
+      if(++count>500000)throw new Error("Setup markup too complex");
+      const tag=/^<(\/?)([a-zA-Z][\w:-]*)/.exec(token);
       if(skipped){if(tag&&tag[1]&&tag[2].toLowerCase()===skipped) skipped=null;continue;}
       if(!tag){if(!token.startsWith("<!")) stack.at(-1).appendChild(document.createTextNode(decode(token)));continue;}
       const name=tag[2].toLowerCase();

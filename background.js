@@ -298,7 +298,7 @@ async function cacheRequest(message,sender) {
       const entries = {};
       const abort=()=>{try{tx.abort();}catch(_){}};state.controller.signal.addEventListener("abort",abort,{once:true});
       tx.oncomplete = () => {state.controller.signal.removeEventListener("abort",abort);if(state.controller.signal.aborted)reject(new Error("Salesforce session expired"));else resolve({entries});};
-      tx.onabort = tx.onerror = () => reject(tx.error || new Error("Cache transaction failed"));
+      tx.onabort = tx.onerror = () => {state.controller.signal.removeEventListener("abort",abort);reject(tx.error || new Error("Cache transaction failed"));};
       if (clearing) { const cursor=store.openCursor(); cursor.onsuccess=()=>{const c=cursor.result;if(c){if(String(c.key).startsWith(scope+":")) c.delete();c.continue();}}; } else if (writing) {
         if (!CACHE_TYPES.has(message.category) || !Array.isArray(message.entry?.records) || message.entry.records.length>100000 || !Number.isFinite(message.entry.time) || message.entry.records.some(r=>!r||typeof r!=="object"||r.type!==message.category||Object.values(r).some(v=>typeof v!=="string"||v.length>2000000))) { tx.abort(); return; }
         const fields=["type","typeLabel","name","apiName","description","body","status","id","url","extra","detail","objectKey"];
@@ -317,6 +317,21 @@ async function cacheRequest(message,sender) {
 }
 
 const coverageProbes = new Map();
+function validateCoverageResponse(data,id) {
+  const invalid=()=>{throw new Error("Invalid coverage response");};
+  if(!Array.isArray(data?.records)||data.records.length>1)invalid();
+  if(!data.records.length)return null;
+  const rec=data.records[0];
+  if(typeof rec?.ApexClassOrTriggerId!=="string"||rec.ApexClassOrTriggerId.slice(0,15)!==id.slice(0,15))invalid();
+  const n=rec.NumLinesCovered,m=rec.NumLinesUncovered;
+  if(!Number.isSafeInteger(n)||!Number.isSafeInteger(m)||n<0||m<0||n+m>100000)invalid();
+  if(rec.Coverage===null&&n===0&&m===0)return null;
+  const rawA=rec.Coverage?.coveredLines,rawC=rec.Coverage?.uncoveredLines;
+  const a=rawA===null&&n===0?[]:rawA,c=rawC===null&&m===0?[]:rawC;
+  if(!Array.isArray(a)||!Array.isArray(c)||((a.length!==n||c.length!==m)&&!(a.length===0&&c.length===0))||new Set([...a,...c]).size!==a.length+c.length||![...a,...c].every(x=>Number.isSafeInteger(x)&&x>0))invalid();
+  if(n+m===0)return null;
+  return {ApexClassOrTriggerId:rec.ApexClassOrTriggerId,NumLinesCovered:n,NumLinesUncovered:m,Coverage:{coveredLines:a,uncoveredLines:c}};
+}
 async function readCoverage(sender) {
   const origin=senderOrigin(sender), id=coverageRecord(sender.url), top=coverageRecord(sender.tab.url);
   if(!id||!top||id.slice(0,15)!==top.slice(0,15)) throw new Error("Invalid coverage context");
@@ -324,7 +339,8 @@ async function readCoverage(sender) {
   const q=`SELECT ApexClassOrTriggerId, NumLinesCovered, NumLinesUncovered, Coverage FROM ApexCodeCoverageAggregate WHERE ApexClassOrTriggerId = '${id}' LIMIT 1`;
   const r=await fetch(origin+'/services/data/'+version+'/tooling/query/?q='+encodeURIComponent(q),{headers:{Authorization:`Bearer ${sid}`,Accept:'application/json'},redirect:'error',credentials:'omit',cache:'no-store',signal:sessionSignal(state)});
   await checkResponse(r,state); if(!r.ok)throw new Error('Coverage unavailable (HTTP '+r.status+')');
-  const data=await boundedJson(r); assertSession(state); const rec=data.records?.[0]; if(!rec)return {record:null}; const a=rec.Coverage?.coveredLines,c=rec.Coverage?.uncoveredLines;if(rec.ApexClassOrTriggerId?.slice(0,15)!==id.slice(0,15)||!Array.isArray(a)||!Array.isArray(c)||a.length+c.length>100000||a.length!==rec.NumLinesCovered||c.length!==rec.NumLinesUncovered||new Set([...a,...c]).size!==a.length+c.length||![...a,...c].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Invalid coverage response");return {record:rec,state};
+  const data=await boundedJson(r); assertSession(state);
+  const record=validateCoverageResponse(data,id); return {record,state};
 }
 
 const PUBLIC_ERRORS=new Set(["API discovery failed", "API response too large", "Cache cleanup failed", "Cache transaction failed", "Cookie store unavailable", "Could not identify the Salesforce tab. Reload Salesforce and try again.", "Coverage busy. Try again.", "Coverage cannot be safely aligned with this code viewer.", "Coverage page changed", "Cross-org frame", "Deletion already in progress", "Deletion authorization expired", "Deletion authorization invalid", "Describe object blocked", "Endpoint blocked", "Insufficient API versions", "Invalid API destination", "Invalid API discovery", "Invalid API path", "Invalid API version", "Invalid ApexLog batch.", "Invalid coverage context", "Invalid coverage frame", "Invalid coverage response", "Invalid debug context", "Invalid debug log context", "Invalid deletion selection", "Invalid document", "Invalid frame", "Invalid log ID", "Invalid log pagination", "Invalid log response", "Invalid sender", "Log authorization query failed", "Log selection changed; confirm again", "No Salesforce session", "No Salesforce session.", "No stored coverage. Run tests in Salesforce first.", "No supported coverage viewer found in this page.", "Query blocked", "Salesforce API access denied (HTTP 403)", "Salesforce did not return the Custom Tabs Setup listing.", "Salesforce must be open over HTTPS.", "Salesforce session changed; reload the page.", "Salesforce session expired", "Salesforce session expired or not API-enabled", "Setup response too large", "This tab is not on a supported Salesforce domain.", "Too many logs", "Too many objects", "Unable to validate Salesforce session", "Unknown pagination"]);
@@ -360,6 +376,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if(!message.hide&&!result.record)throw new Error("No stored coverage. Run tests in Salesforce first.");
       const tab=await chrome.tabs.get(sender.tab.id);
       if(coverageRecord(tab.url)?.slice(0,15)!==id.slice(0,15)||apiOriginFromTab(tab.url)!==senderOrigin(sender))throw new Error("Coverage page changed");
+      const rec=result.record;
+      if(rec&&rec.NumLinesCovered>0&&rec.Coverage.coveredLines.length===0&&rec.Coverage.uncoveredLines.length===0){
+        assertSession(result.state);
+        return {summary:{covered:rec.NumLinesCovered,uncovered:rec.NumLinesUncovered}};
+      }
       const nonce=crypto.randomUUID(), probe={tabId:sender.tab.id,origin:senderOrigin(sender),id:id.slice(0,15),expires:Date.now()+5000,target:null};
       if(coverageProbes.size>=128)throw new Error('Coverage busy. Try again.');
       coverageProbes.set(nonce,probe);
@@ -370,10 +391,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if(coverageRecord(live.url)?.slice(0,15)!==probe.id||apiOriginFromTab(live.url)!==probe.origin)throw new Error('Coverage page changed');
         if(result.state)assertSession(result.state);
         const response=await chrome.tabs.sendMessage(sender.tab.id,{type:'SFSH_COVERAGE_PAINT',id:probe.id,hide:message.hide,record:result.record,nonce},{documentId:probe.target.documentId});
+        if(result.state){try{assertSession(result.state);}catch(e){await chrome.tabs.sendMessage(sender.tab.id,{type:'SFSH_CACHE_INVALIDATED',scope:null},{documentId:probe.target.documentId}).catch(()=>{});throw e;}}
         if(!response?.painted)throw new Error('Coverage cannot be safely aligned with this code viewer.');
       } finally {coverageProbes.delete(nonce);}
-      return {};
-    })().then(()=>sendResponse({ok:true})).catch(e=>sendResponse({ok:false,error:publicError(e)}));return true;
+      return rec?.NumLinesCovered===0?{allRed:true}:{};
+    })().then(result=>sendResponse({ok:true,...result})).catch(e=>sendResponse({ok:false,error:publicError(e)}));return true;
   }
   if(message?.type === "SFSH_LOG_BEGIN" || message?.type === "SFSH_LOG_END") { (async()=>{if(message.type==="SFSH_LOG_BEGIN") await beginDelete(message,sender); else {if(!debugContext(sender))throw new Error("Invalid debug context");const key=opKey(sender,senderOrigin(sender)),op=operations.get(key);if(op){op.ending=true;if(!op.count)operations.delete(key);}} return {};})().then(()=>sendResponse({ok:true})).catch(e=>sendResponse({ok:false,error:publicError(e)})); return true; }
   if (["SFSH_LOG_COLLECTION_DELETE"].includes(message?.type)) {

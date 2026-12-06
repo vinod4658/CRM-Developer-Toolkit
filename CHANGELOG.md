@@ -1,14 +1,17 @@
 # Changelog
 
-## 3.0.0 — Unreleased
+## 3.0.0 — Release candidate (unreleased)
 
-Planned first public release, based on v2.54.
+Planned first public release, based on v2.54 and Security Test 6.
 
 - Advanced metadata search across 22 supported categories, with navigation and supported creation shortcuts.
 - Draggable search dock, organization-specific preferences, indexing progress and cache controls.
 - Confirmed bulk debug log deletion in Classic and Lightning.
 - On-demand Apex Class and Trigger coverage highlighting.
 - Local 15-to-18-character Salesforce ID conversion.
+- Clear All Logs naming; route-aware coverage and debug-log activation; bounded HTML parsing; cache abort-listener cleanup; coverage session revalidation.
+- Zero-coverage visual fallback highlights all displayed source lines red.
+- Maintainer-reported manual regression: 27 passing scenarios, including indexing and coverage cleanup on logout.
 - README, MIT license, privacy policy and security policy prepared for publication.
 
 ## 2.54 — Internal testing

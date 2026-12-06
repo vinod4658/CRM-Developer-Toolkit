@@ -18,4 +18,6 @@ Use least-privilege accounts and test destructive operations only in authorized 
 
 ## Release Verification
 
-The release candidate is based on the functionally tested v2.54 build. Comprehensive security verification, including real-browser cache concurrency and coverage/logout message ordering, remains outstanding before public release approval.
+The release candidate is Security Test 6, based on v2.54. The maintainer reported 27 passing manual scenarios across successive corrected builds (19 Chrome, 6 Edge, and 2 additional logout scenarios). In the additional tests, indexing stopped after session invalidation and coverage highlighting and its dock disappeared after logout. Eight targeted automated tests with mocked browser/API responses and a malformed-HTML benchmark were previously reported as passing. ZIP integrity and JavaScript syntax were rechecked for this packaging step.
+
+These results do not establish exhaustive security assurance. Exact in-flight response ordering, all cache transaction interleavings, and complete item-by-item verification of the historical 62-point checklist remain unverified. The package is a release candidate pending maintainer acceptance of these limitations; it is not an independent security certification.
