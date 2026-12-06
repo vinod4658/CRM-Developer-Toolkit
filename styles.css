@@ -1,0 +1,244 @@
+/* Compact Salesforce Setup sidebar widget, styled after the supplied reference. */
+#sfsh-panel.sfsh-sidebar-widget {
+  position: relative;
+  z-index: 20;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 235px;
+  min-width: 0;
+  margin: 8px 0 12px;
+  padding: 5px 7px 7px;
+  overflow: hidden;
+  color: #16325c;
+  background: #f7f9fb;
+  border: 1px solid #c9d7e5;
+  border-left: 5px solid #179bd7;
+  border-radius: 0;
+  box-shadow: none;
+  font: 12px/1.25 Arial, Helvetica, sans-serif;
+}
+#sfsh-panel,
+#sfsh-panel * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+#sfsh-panel .sfsh-select-row,
+#sfsh-panel #sfsh-category,
+#sfsh-panel #sfsh-search,
+#sfsh-panel #sfsh-results {
+  max-width: 100%;
+}
+#sfsh-panel .sfsh-heading {
+  margin: 0 0 4px;
+  color: #16325c;
+  font-size: 13px;
+  font-weight: 700;
+}
+#sfsh-panel .sfsh-select-row {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  width: 100%;
+  margin-bottom: 6px;
+}
+#sfsh-panel select,
+#sfsh-panel input {
+  min-width: 0;
+  height: 34px;
+  padding: 5px 7px;
+  border: 1px solid #aebbc8;
+  border-radius: 3px;
+  background: #fff;
+  color: #16325c;
+  font: 13px Arial, Helvetica, sans-serif;
+}
+#sfsh-panel #sfsh-category { flex: 1; width: 1%; }
+#sfsh-panel #sfsh-refresh {
+  flex: 0 0 29px;
+  width: 29px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #0176d3;
+  border-radius: 3px;
+  background: #0176d3;
+  color: #fff;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+#sfsh-panel #sfsh-search { display: block; width: 100%; }
+#sfsh-panel #sfsh-search:focus,
+#sfsh-panel select:focus { outline: 2px solid #1b96ff; outline-offset: 1px; }
+#sfsh-panel .sfsh-status {
+  min-height: 0;
+  margin: 4px 1px;
+  color: #666;
+  font-size: 11px;
+}
+#sfsh-panel .sfsh-status:empty { display: none; }
+#sfsh-panel .sfsh-status.error { color: #ba0517; }
+#sfsh-panel .sfsh-status.success { color: #2e844a; }
+#sfsh-panel #sfsh-results {
+  max-height: 245px;
+  overflow-y: auto;
+  margin-top: 4px;
+  border: 1px solid #c9d7e5;
+  background: #fff;
+}
+#sfsh-panel .sfsh-result {
+  display: block;
+  width: 100%;
+  padding: 5px 7px;
+  border: 0;
+  border-bottom: 1px solid #e5e9ed;
+  background: #fff;
+  color: #075a9c;
+  text-align: left;
+  cursor: pointer;
+  font: 12px Arial, Helvetica, sans-serif;
+}
+#sfsh-panel .sfsh-result:hover,
+#sfsh-panel .sfsh-result:focus {
+  background: #eaf3ff;
+  outline: none;
+  text-decoration: underline;
+}
+#sfsh-panel .sfsh-result-name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+#sfsh-panel .sfsh-result-meta { display: block; margin-top: 2px; color: #666; font-size: 10px; }
+#sfsh-panel .sfsh-empty { padding: 7px; color: #666; font-size: 11px; }
+#sfsh-panel.sfsh-collapsed { display: none; }
+
+/* Prevent Salesforce page styles or long result names from widening the sidebar widget. */
+#sfsh-panel.sfsh-sidebar-widget,
+#sfsh-panel.sfsh-sidebar-widget * {
+  max-inline-size: 100%;
+}
+#sfsh-panel .sfsh-result {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#sfsh-panel .sfsh-progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin: 3px 0 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #d9e2ec;
+}
+#sfsh-panel .sfsh-progress[hidden] { display: none; }
+#sfsh-panel .sfsh-progress span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: 3px;
+  background: #0176d3;
+  animation: sfsh-progress-slide 1.15s ease-in-out infinite;
+}
+@keyframes sfsh-progress-slide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(290%); }
+}
+
+#sfsh-panel[hidden], #sfsh-dock-tab[hidden] { display:none !important; }
+#sfsh-panel.sfsh-docked { position:fixed; right:42px; top:20%; width:320px; max-width:calc(100vw - 55px); z-index:2147483000; box-shadow:0 4px 18px #0003; max-height:75vh; overflow:auto; }
+#sfsh-dock-tab { position:fixed; right:0; top:40%; z-index:2147483001; background:#0176d3; color:white; border:0; border-radius:6px 0 0 6px; padding:12px 8px; writing-mode:vertical-rl; cursor:pointer; font: bold 13px Arial; }
+#sfsh-dock-toggle { display:block; margin:3px 0 6px; border:0; background:transparent; color:#0176d3; cursor:pointer; font:12px Arial; }
+
+#sfsh-panel.sfsh-docked { margin:0; top: min(20vh, 140px); max-height: calc(100vh - min(20vh, 140px) - 12px); }
+#sfsh-dock-tab:hover, #sfsh-dock-tab:focus-visible { background:#014486; }
+#sfsh-dock-tab { touch-action:none; user-select:none; cursor:grab; transition:background .15s, padding .15s; }
+#sfsh-dock-tab:active { cursor:grabbing; }
+#sfsh-dock-tab:hover { padding-left:12px; }
+
+/* Compact dock: transform keeps drag geometry stable. */
+#sfsh-dock-tab { box-sizing:border-box; width:28px; height:28px; padding:0; display:flex; align-items:center; justify-content:center; writing-mode:horizontal-tb; transform-origin:right center; transition:transform .18s ease, background .18s ease, box-shadow .18s ease; }
+#sfsh-dock-tab:hover, #sfsh-dock-tab:focus-visible { padding:0; transform:scale(1.28); box-shadow:0 2px 8px #0003; }
+#sfsh-dock-tab svg { pointer-events:none; flex:none; }
+@media (prefers-reduced-motion:reduce) { #sfsh-dock-tab { transition:none; } }
+
+#sfsh-panel .sfsh-progress-row { display:flex; align-items:center; gap:7px; margin:5px 0; }
+#sfsh-panel .sfsh-progress { flex:1; height:6px; margin:0; }
+#sfsh-panel .sfsh-progress span { animation:none; width:0; transition:width .15s ease; }
+#sfsh-panel .sfsh-progress.indeterminate span { animation:sfsh-progress-slide 1.15s ease-in-out infinite; }
+#sfsh-panel .sfsh-progress.complete span { background:#2e844a; }
+#sfsh-panel .sfsh-progress.failed span { background:#ba0517; }
+#sfsh-panel #sfsh-percent { font:11px Arial,sans-serif; min-width:30px; text-align:right; color:#16325c; }
+
+/* v2.30: scoped light/dark themes */
+#sfsh-panel.sfsh-docked {
+ --surface:#fff; --ink:#172b4d; --muted:#64748b; --line:#dce3ed; --control:#fff; --card:#f1f5fa; --hover:#e2edfb; --accent:#1265cf; --accent-ink:#fff; --green:#16834e; --track:#dce5ef; --match:#ffedab;
+ width:360px; padding:0; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); overflow-x:hidden; box-shadow:0 8px 30px #10294d35; color-scheme:light;
+}
+#sfsh-panel.sfsh-dark { --surface:#101827; --ink:#e2e8f0; --muted:#a8b5c8; --line:#334155; --control:#1e293b; --card:#1e293b; --hover:#2d405c; --accent:#facc15; --accent-ink:#101827; --green:#34d399; --track:#334155; --match:#785d16; color-scheme:dark; }
+#sfsh-panel .sfsh-header { display:flex; align-items:center; gap:8px; padding:12px; background:#12294d; }
+#sfsh-panel.sfsh-dark .sfsh-header { background:#101827; border-bottom:1px solid var(--line); }
+#sfsh-panel .sfsh-logo { width:34px; height:34px; flex:none; object-fit:contain; }
+#sfsh-panel .sfsh-heading { flex:1; color:#fff; margin:0; font:600 14px/1.3 Arial,sans-serif; }
+#sfsh-panel .sfsh-heading span { display:block; color:#cbd5e1; font-size:12px; font-weight:400; }
+#sfsh-panel #sfsh-theme,#sfsh-panel #sfsh-dock-toggle { display:grid; place-items:center; width:30px; height:30px; flex:none; padding:0; margin:0; border:0; border-radius:50%; background:#294367; color:#fff; cursor:pointer; }
+#sfsh-panel #sfsh-dock-toggle { background:transparent; }
+#sfsh-panel.sfsh-dark #sfsh-theme { background:#334155; color:#facc15; }
+#sfsh-panel .sfsh-body { padding:12px; }
+#sfsh-panel .sfsh-select-row { gap:8px; margin-bottom:10px; }
+#sfsh-panel .sfsh-select-wrap { flex:1; display:flex; align-items:center; position:relative; }
+#sfsh-panel #sfsh-type-icon { position:absolute; left:10px; display:flex; color:var(--muted); pointer-events:none; }
+#sfsh-panel #sfsh-category { width:100%; padding-left:34px; }
+#sfsh-panel select,#sfsh-panel input { height:38px; background:var(--control); color:var(--ink); border:1px solid var(--line); border-radius:8px; font-size:13px; }
+#sfsh-panel #sfsh-refresh { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border:0; border-radius:8px; background:var(--accent); color:var(--accent-ink); }
+#sfsh-panel #sfsh-refresh:disabled { opacity:.75; cursor:wait; }
+#sfsh-panel .sfsh-search-wrap { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:8px; background:var(--control); padding:0 10px; color:var(--muted); }
+#sfsh-panel .sfsh-search-wrap>svg { flex:none; }
+#sfsh-panel.sfsh-dark .sfsh-search-wrap>svg { color:var(--accent); }
+#sfsh-panel #sfsh-search { flex:1; width:0; border:0; padding:0; background:transparent; outline:none; box-shadow:none; }
+#sfsh-panel #sfsh-search:focus { outline:none; }
+#sfsh-panel .sfsh-search-wrap:focus-within { outline:2px solid var(--accent); outline-offset:1px; }
+#sfsh-panel #sfsh-search::placeholder { color:var(--muted); }
+#sfsh-panel .sfsh-progress-row { margin:10px 0; }
+#sfsh-panel .sfsh-progress { height:5px; background:var(--track); }
+#sfsh-panel .sfsh-progress span { background:var(--accent); }
+#sfsh-panel .sfsh-progress.complete span { background:var(--green); }
+#sfsh-panel #sfsh-percent { color:var(--muted); }
+#sfsh-panel .sfsh-progress.complete + #sfsh-percent { color:var(--green); }
+#sfsh-panel #sfsh-results { border:0; background:transparent; overflow-x:hidden; max-height:245px; }
+#sfsh-panel #sfsh-results:empty { display:none; }
+#sfsh-panel .sfsh-result-count { color:var(--muted); font-size:11px; margin:0 0 8px; }
+#sfsh-panel .sfsh-result { display:flex; align-items:center; gap:9px; padding:10px; margin:0 0 6px; border:0; border-radius:8px; background:var(--card); color:var(--ink); font-size:13px; }
+#sfsh-panel .sfsh-result:hover,#sfsh-panel .sfsh-result:focus { background:var(--hover); text-decoration:none; }
+#sfsh-panel .sfsh-result-name { flex:1; overflow-wrap:anywhere; }
+#sfsh-panel .sfsh-result-icon,#sfsh-panel .sfsh-result-arrow { display:flex; flex:none; color:var(--accent); }
+#sfsh-panel .sfsh-result-arrow { color:var(--muted); }
+#sfsh-panel .sfsh-match { background:var(--match); color:inherit; border-radius:2px; padding:0; }
+#sfsh-panel .sfsh-empty { color:var(--muted); }
+#sfsh-panel.sfsh-dark .sfsh-status.error { color:#fca5a5; }
+#sfsh-panel button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+#sfsh-panel .sfsh-spinning svg { animation:sfsh-spin 1s linear infinite; }
+@keyframes sfsh-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { #sfsh-panel * { animation:none!important; transition:none!important; } }
+
+#sfsh-panel .sfsh-result-text { flex:1; min-width:0; text-align:left; }
+#sfsh-panel .sfsh-result-detail { display:block; color:var(--muted); font-size:11px; margin-top:3px; overflow-wrap:anywhere; }
+
+#sfsh-panel .sfsh-create-new { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; box-sizing:border-box; margin:10px 0 6px; padding:10px; border:0; border-radius:8px; background:var(--accent); color:var(--accent-ink); font:600 13px/1.4 Arial,sans-serif; cursor:pointer; white-space:normal; }
+#sfsh-panel .sfsh-create-new:hover { filter:brightness(.94); }
+#sfsh-panel .sfsh-create-new span { min-width:0; overflow-wrap:anywhere; }
+#sfsh-panel .sfsh-create-new svg { display:block; }
+#sfsh-panel .sfsh-create-plus { font-size:20px; line-height:1; }
+
+#sfsh-panel #sfsh-refresh { position:relative; overflow:visible; }
+#sfsh-panel .sfsh-change-badge { position:absolute; top:-4px; right:-4px; width:16px; height:16px; border-radius:50%; background:#dc2626; color:white; border:1px solid white; font:bold 12px/14px Arial,sans-serif; text-align:center; box-sizing:border-box; z-index:1; }
+#sfsh-panel .sfsh-change-badge[hidden] { display:none !important; }
+
+#sfsh-panel.sfsh-docked { width:390px; max-width:calc(100vw - 55px); }
+#sfsh-panel .sfsh-heading { white-space:nowrap; font:700 14px/1.3 Arial,sans-serif; }
+#sfsh-panel .sfsh-header { gap:6px; padding:10px; }
+#sfsh-panel #sfsh-settings { display:grid; place-items:center; width:30px; height:30px; flex:none; padding:0; border:0; border-radius:50%; background:#294367; color:white; cursor:pointer; font-size:18px; }
+#sfsh-panel #sfsh-settings-menu[hidden] { display:none!important; }
+#sfsh-panel #sfsh-settings-menu { padding:8px 0; }
+#sfsh-panel #sfsh-clear-cache { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--control); color:var(--ink); cursor:pointer; }
+
+
+#sfsh-dock-stack { position:fixed; right:0; top:40%; z-index:2147483001; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+#sfsh-dock-stack > #sfsh-dock-tab { position:relative; top:auto; right:auto; }
