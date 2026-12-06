@@ -182,6 +182,7 @@
         assertSession();
         const saved = result.entries;
         for (const type of Object.keys(TYPES)) {
+          if (["apex","triggers","labels","templates","visualforce","validationRules","customSettingsRecords","customMetadataRecords"].includes(type)) continue;
           const entry = saved[type];
           if (Array.isArray(entry?.records)) {
             state.cache[type] = entry.records;
@@ -197,7 +198,7 @@
   async function saveCache(type) {
     assertSession();
     state.lastRefresh = refreshedAt[type] = Date.now();
-    if (!cacheScope || ["apex","triggers","labels","templates","visualforce","validationRules"].includes(type)) return;
+    if (!cacheScope || ["apex","triggers","labels","templates","visualforce","validationRules","customSettingsRecords","customMetadataRecords"].includes(type)) return;
     const result = await chrome.runtime.sendMessage({type:"SFSH_CACHE_PUT",scope:cacheScope,category:type,
       entry:{records:state.cache[type],time:refreshedAt[type]}});
     if (!result?.ok) throw new Error(result?.error || "Cache write failed");

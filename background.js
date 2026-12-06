@@ -264,9 +264,9 @@ chrome.cookies.onChanged.addListener(change=>{
 });
 function openCache() {
   return new Promise((resolve,reject) => {
-    const req = indexedDB.open("sfshMetadata237", 3);
-    req.onupgradeneeded = event => { if(event.oldVersion===0) req.result.createObjectStore("entries"); else req.transaction.objectStore("entries").clear(); };
-    req.onsuccess = () => resolve(req.result);
+    const req = indexedDB.open("sfshMetadata237", 4);
+    req.onupgradeneeded = event => { if(event.oldVersion===0) req.result.createObjectStore("entries"); else if(event.oldVersion<3) req.transaction.objectStore("entries").clear(); else { const cursor=req.transaction.objectStore("entries").openCursor(); cursor.onsuccess=()=>{const c=cursor.result;if(c){if(/^[a-f0-9]{64}:/.test(String(c.key))&&SENSITIVE_TYPES.has(String(c.key).split(":")[1]))c.delete();c.continue();}}; } };
+    req.onsuccess = () => { req.result.onversionchange=()=>req.result.close(); resolve(req.result); };
     req.onerror = () => reject(req.error);
   });
 }
@@ -278,7 +278,7 @@ function cleanupLegacy() {
     if (obsolete.length) await chrome.storage.local.remove(obsolete);
   })().catch(e => { cleanupTask = null; console.warn("[SFSH] Legacy cache cleanup failed"); });
 }
-const SENSITIVE_TYPES=new Set(["apex","triggers","labels","templates","visualforce","validationRules"]);
+const SENSITIVE_TYPES=new Set(["apex","triggers","labels","templates","visualforce","validationRules","customSettingsRecords","customMetadataRecords"]);
 const CACHE_FIELDS=new Set(["type","typeLabel","name","apiName","description","body","status","id","url","extra","detail","objectKey"]);
 function validCacheEntry(entry,category){return !!entry&&Number.isFinite(entry.time)&&Array.isArray(entry.records)&&entry.records.length<=100000&&entry.records.every(r=>r&&typeof r==='object'&&!Array.isArray(r)&&r.type===category&&Object.entries(r).every(([k,v])=>CACHE_FIELDS.has(k)&&typeof v==='string'&&v.length<=2000000&&(k!=='body'||v==='')))&&JSON.stringify(entry.records).length<=32*1024*1024;}
 async function cacheRequest(message,sender) {
@@ -302,12 +302,13 @@ async function cacheRequest(message,sender) {
       if (clearing) { const cursor=store.openCursor(); cursor.onsuccess=()=>{const c=cursor.result;if(c){if(String(c.key).startsWith(scope+":")) c.delete();c.continue();}}; } else if (writing) {
         if (!CACHE_TYPES.has(message.category) || !Array.isArray(message.entry?.records) || message.entry.records.length>100000 || !Number.isFinite(message.entry.time) || message.entry.records.some(r=>!r||typeof r!=="object"||r.type!==message.category||Object.values(r).some(v=>typeof v!=="string"||v.length>2000000))) { tx.abort(); return; }
         const fields=["type","typeLabel","name","apiName","description","body","status","id","url","extra","detail","objectKey"];
-        if(["apex","triggers","labels","templates","visualforce","validationRules"].includes(message.category)){tx.abort();return;}
+        if(SENSITIVE_TYPES.has(message.category)){tx.abort();return;}
         const records=message.entry.records.map(r=>Object.fromEntries(fields.map(k=>[k,k==="body"?"":String(r[k]||"")])));
         if(JSON.stringify(records).length>32*1024*1024){tx.abort();return;}
         store.put({records,time:message.entry.time}, scope + ":" + (message.category === "customTabs" ? "customTabs:238" : message.category));
       } else {
         for (const category of CACHE_TYPES) {
+          if(SENSITIVE_TYPES.has(category))continue;
           const req = store.get(scope + ":" + (category === "customTabs" ? "customTabs:238" : category));
           req.onsuccess = () => { const entry=req.result;if(!SENSITIVE_TYPES.has(category)&&validCacheEntry(entry,category))entries[category]=entry; };
         }
@@ -424,3 +425,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     .catch(error => sendResponse({ ok: false, error: publicError(error) }));
   return true;
 });
+
+// Apply the cache privacy migration on installation/update, without a Salesforce session.
+chrome.runtime.onInstalled.addListener(()=>{openCache().then(db=>db.close()).catch(()=>console.warn("[SFSH] Cache migration failed"));cleanupLegacy();});

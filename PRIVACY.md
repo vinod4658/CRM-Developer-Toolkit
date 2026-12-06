@@ -50,9 +50,9 @@ The extension uses browser-managed local storage and IndexedDB to store:
 
 Persistently cached metadata may include names, identifiers, descriptions and configuration information.
 
-Apex Classes, Apex Triggers, Custom Labels, Email Templates, Visualforce Pages and Validation Rules are excluded from persistent metadata caching. Source body fields are excluded from persistent cache writes.
+Apex Classes, Apex Triggers, Custom Labels, Email Templates, Visualforce Pages, Validation Rules, Custom Settings — Records and Custom Metadata Types — Records are excluded from persistent metadata caching. Source body fields are excluded from persistent cache writes.
 
-Information required for supported content searches may be processed temporarily in memory.
+Information required for supported content searches may be processed temporarily in memory. The two record-navigation categories index definitions and navigation identifiers, not individual record field values. Existing persistent entries for excluded categories are removed during the cache schema upgrade; cleanup may be delayed if the browser interrupts or blocks the upgrade.
 
 ## 5. Data Transmission and Sharing
 
@@ -110,15 +110,15 @@ Information accessed by the extension is used to provide or improve its prominen
 
 This Privacy Policy may be updated to reflect changes in extension functionality, data handling practices or applicable requirements.
 
-The latest version will be available in the project's GitHub repository.
+The latest version will be available in the [public privacy policy repository](https://github.com/vinod4658/CRM-Developer-Toolkit-Privacy).
 
 ## 12. Contact
 
 For privacy-related questions, concerns or feedback, please contact the project maintainer through:
 
-[GitHub Issues — CRM Developer Toolkit](https://github.com/vinod4658/CRM-Developer-Toolkit/issues)
+[GitHub Issues — CRM Developer Toolkit Privacy](https://github.com/vinod4658/CRM-Developer-Toolkit-Privacy/issues)
 
-For security vulnerabilities, refer to the project's [Security Policy](SECURITY.md).
+For security vulnerabilities, use the privacy issue tracker only to request a private reporting channel. Do not publish vulnerability details there.
 
 Do not include passwords, session tokens, credentials or confidential Salesforce information in public reports.
 

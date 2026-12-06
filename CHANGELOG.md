@@ -11,7 +11,8 @@ Planned first public release, based on v2.54 and Security Test 6.
 - Local 15-to-18-character Salesforce ID conversion.
 - Clear All Logs naming; route-aware coverage and debug-log activation; bounded HTML parsing; cache abort-listener cleanup; coverage session revalidation.
 - Zero-coverage visual fallback highlights all displayed source lines red.
-- Maintainer-reported manual regression: 27 passing scenarios, including indexing and coverage cleanup on logout.
+- Maintainer-reported manual regression: 31 passing scenarios across successive builds, including 27 earlier scenarios and four targeted Chrome cache privacy scenarios.
+- Exclude Custom Settings and Custom Metadata record-navigation categories from persistent caching; migrate existing caches to remove excluded entries across organizations while retaining permitted entries.
 - README, MIT license, privacy policy and security policy prepared for publication.
 
 ## 2.54 — Internal testing
