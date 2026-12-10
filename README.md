@@ -47,7 +47,16 @@ Debug log deletion is irreversible. Use this feature only with appropriate autho
 
 ## Installation
 
-### Manual Installation
+### Official Browser Stores (Recommended)
+
+CRM Developer Toolkit is available for free on both official browser stores:
+
+- [Install from Chrome Web Store](https://chromewebstore.google.com/detail/crm-developer-toolkit/jdmpnenhbgckeoellnkhmpopmldicpmg)
+- [Install from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/crm-developer-toolkit/lgbkibgdljkgcojiicjjjlkohlhopddk)
+
+Store installations receive updates through the browser's extension update mechanism, subject to browser and organization policies.
+
+### Manual Installation (For Development and Testing)
 
 1. Download and extract the extension ZIP.
 2. Open `chrome://extensions` or `edge://extensions`.
