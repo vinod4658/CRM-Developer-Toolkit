@@ -1,6 +1,6 @@
 # Privacy Policy — CRM Developer Toolkit
 
-**Last updated:** December 19, 2026 (includes v3.1.0 changes; new features apply when available.)
+**Last updated:** December 20, 2026 (includes v3.1.0 changes; new features apply when available.)
 
 CRM Developer Toolkit is an independent, free and open-source browser extension designed for Salesforce developers, administrators and consultants.
 
@@ -14,12 +14,12 @@ Depending on the features used, the extension may access and process:
 - Metadata names, identifiers, descriptions and configuration information.
 - Apex source code, custom label values, email template content and other supported metadata content.
 - Debug log identifiers and sizes.
-- User trace flag identifiers, associated Salesforce user identifiers and trace flag types. For the optional Clear My Trace Flags action, the authenticated current-user profile returned by Salesforce may contain identifying information such as a name or username; only the user ID is used for scope matching.
+- User trace flag record identifiers and trace flag types.
 - Apex code coverage information.
 - Salesforce session authentication information.
 - Extension preferences, including feature toggles, theme, dock position, colour, size, opacity and icon.
 
-This information is processed to provide the extension's functionality.
+This information is processed to provide the extension's functionality. Organization-authored metadata and configuration content may itself contain identifying or confidential information, depending on the organization's data.
 
 ## 2. Salesforce Authentication
 
@@ -86,9 +86,9 @@ Users can disable or uninstall the extension at any time.
 
 The extension provides functionality to delete accessible debug logs or user trace flags after the user reviews a count and confirms. Log and trace flag deletion are separate operations. Trace flag deletion is restricted to applicable user and Developer Console flags and does not delete DebugLevel records, class/trigger trace-level overrides or existing debug logs.
 
-Log queries request only log record IDs and sizes, not log-owner IDs. For trace flags, the extension processes trace flag entity IDs and types. To identify the authenticated user for Clear My Trace Flags, it requests the current-user profile from Salesforce and uses only the user ID for matching. If the user cannot be verified, own-trace-flag deletion is unavailable. No separate user-name lookup or user-selection interface is provided.
+Log queries request only log record IDs and sizes; trace flag queries request only trace flag record IDs and types. The extension does not request log-owner IDs or traced-user IDs for these operations. It does not request user profiles or provide a user-selection interface or per-user deletion action.
 
-Relevant user IDs, record snapshots and deletion authorization tokens are processed temporarily in memory, not persisted in local storage or IndexedDB. Log bodies are not retrieved for deletion. No profile details or session credentials are transmitted to developer-operated servers.
+Record snapshots and deletion authorization tokens are processed temporarily in memory, not persisted in local storage or IndexedDB. Log bodies are not retrieved for deletion. No session credentials or record data are transmitted to developer-operated servers.
 
 Deletion modifies data in the user's Salesforce organization and is irreversible through the extension. Users should perform destructive operations only with appropriate authorization.
 

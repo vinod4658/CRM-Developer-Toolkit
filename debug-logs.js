@@ -34,7 +34,7 @@
       if(!current(panel,gen))return;
       if(!preview.total){panel.status.textContent='No matching '+kindLabel(panel.kind)+'.';return;}
       if(!token||!Number.isSafeInteger(preview.total)||preview.total<1)throw Error('Invalid deletion preview');
-      const scope=filter==='all'?'all accessible':filter==='mine'?'your own':'all Developer Console';
+      const scope=filter==='all'?'all accessible':'all Developer Console';
       const note=panel.kind==='flags'?'Existing debug logs and class/trigger trace-level overrides will remain unchanged.':'Trace flags will remain unchanged.';
       const question='Permanently delete '+preview.total.toLocaleString()+' '+scope+' '+kindLabel(panel.kind)+'?\n\nSalesforce org: '+preview.org+'\n'+note;
       if(!confirm(question)){panel.status.textContent='';return;}
@@ -103,7 +103,6 @@
       const menu=el('span','crm-debug-menu');menu.hidden=true;
       panel.menu=menu;panel.menuButton=button;panel.buttons.push(button);
       action('Clear All Trace Flags','all',menu);action('Clear All DevConsole Trace Flags','devconsole',menu);
-      action('Clear My Trace Flags','mine',menu);
       anchor.append(button,menu);root.append(anchor);
       button.addEventListener('click',e=>{if(!e.isTrusted||busy)return;menu.hidden=!menu.hidden;button.setAttribute('aria-expanded',String(!menu.hidden));});
     }

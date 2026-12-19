@@ -5,22 +5,17 @@
 const DEBUG_TYPES = new Set(['SFSH_DEBUG_SUMMARY','SFSH_DEBUG_PREPARE','SFSH_DEBUG_CONFIRM','SFSH_DEBUG_STEP','SFSH_DEBUG_VERIFY','SFSH_DEBUG_END']);
 const DEBUG_KIND = {
   logs:{query:'SELECT Id, LogLength FROM ApexLog',id:/^07L[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?$/},
-  flags:{query:"SELECT Id, TracedEntityId, LogType FROM TraceFlag WHERE LogType IN ('USER_DEBUG','DEVELOPER_LOG')",id:/^7tf[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?$/}
+  flags:{query:"SELECT Id, LogType FROM TraceFlag WHERE LogType IN ('USER_DEBUG','DEVELOPER_LOG')",id:/^7tf[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?$/}
 };
-const DEBUG_USER=/^005[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?$/;
 const DEBUG_TOKEN=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-const debugUserId = v=>typeof v==='string'&&DEBUG_USER.test(v)?v.slice(0,15):null;
 function debugKind(kind){if(typeof kind!=='string'||!Object.hasOwn(DEBUG_KIND,kind))throw Error('Invalid debug selection');return DEBUG_KIND[kind];}
 function debugFilter(kind,filter){
   debugKind(kind);
-  if(!(kind==='flags'?['all','mine','devconsole']:['all']).includes(filter))throw Error('Invalid debug selection');
+  if(!(kind==='flags'?['all','devconsole']:['all']).includes(filter))throw Error('Invalid debug selection');
   return {filter};
 }
-function debugMatching(row,filter,current){
-  if(filter==='all')return true;
-  if(filter==='devconsole')return row.type==='DEVELOPER_LOG';
-  const uid=debugUserId(row.user);
-  return filter==='mine'&&uid!==null&&uid===current;
+function debugMatching(row,filter){
+  return filter==='all'||(filter==='devconsole'&&row.type==='DEVELOPER_LOG');
 }
 function debugValidateRow(kind,row){
   if(!row||!debugKind(kind).id.test(typeof row.Id==='string'?row.Id:''))throw Error('Invalid debug response');
@@ -28,8 +23,8 @@ function debugValidateRow(kind,row){
     if(!Number.isSafeInteger(row.LogLength)||row.LogLength<0)throw Error('Invalid debug response');
     return {id:row.Id,bytes:row.LogLength,type:''};
   }
-  if(!debugUserId(row.TracedEntityId)||!['USER_DEBUG','DEVELOPER_LOG'].includes(row.LogType))throw Error('Invalid debug response');
-  return {id:row.Id,user:row.TracedEntityId,bytes:0,type:row.LogType};
+  if(!['USER_DEBUG','DEVELOPER_LOG'].includes(row.LogType))throw Error('Invalid debug response');
+  return {id:row.Id,bytes:0,type:row.LogType};
 }
 async function debugLive(sender){
   if(!sender.documentId||!Number.isInteger(sender.frameId)||sender.frameId<0||!debugContext(sender))throw Error('Invalid debug context');
@@ -73,14 +68,6 @@ async function debugRows(ctx,kind){
   if(new Set(rows.map(r=>r.id.slice(0,15))).size!==rows.length)throw Error('Invalid debug response');
   return rows;
 }
-async function debugCurrentUser(ctx){
-  const r=await debugFetch(ctx,'/services/data/'+ctx.version+'/chatter/users/me');
-  if(!r.ok)throw Error('Unable to identify current Salesforce user');
-  const data=await boundedJson(r);assertSession(ctx.state);
-  const id=debugUserId(data?.id);
-  if(!id)throw Error('Unable to identify current Salesforce user');
-  return id;
-}
 const debugKey=(sender,origin)=>origin+':'+sender.tab.id+':'+sender.frameId+':'+sender.documentId;
 function debugPrune(){for(const [k,op] of operations)if(op.expires<Date.now()&&!op.count)operations.delete(k);}
 function debugGet(ctx,token,phase){
@@ -95,24 +82,22 @@ function debugSame(ctx,key,op){
 async function debugPrepare(ctx,message){
   if(Object.hasOwn(message,'users'))throw Error('Invalid debug selection');
   const selection=debugFilter(message.kind,message.filter);
-  const current=selection.filter==='mine'?await debugCurrentUser(ctx):null;
   const rows=await debugRows(ctx,message.kind);
-  const selected=rows.filter(row=>debugMatching(row,selection.filter,current));
+  const selected=rows.filter(row=>debugMatching(row,selection.filter));
   await debugLive(ctx.sender);assertSession(ctx.state);debugPrune();
   if(!selected.length)return {total:0};
   const key=debugKey(ctx.sender,ctx.origin);
   for(const op of operations.values())if(op.owner===ctx.state.owner.key)throw Error('Deletion already in progress');
   if(operations.size>=64)throw Error('Deletion already in progress');
-  const op={owner:ctx.state.owner.key,session:ctx.state.scope,route:ctx.sender.url,top:ctx.sender.tab.url,token:crypto.randomUUID(),kind:message.kind,selection,current,ids:selected.map(row=>row.id),phase:'preview',next:0,succeeded:0,count:0,stopped:false,expires:Date.now()+120000};
+  const op={owner:ctx.state.owner.key,session:ctx.state.scope,route:ctx.sender.url,top:ctx.sender.tab.url,token:crypto.randomUUID(),kind:message.kind,selection,ids:selected.map(row=>row.id),phase:'preview',next:0,succeeded:0,count:0,stopped:false,expires:Date.now()+120000};
   operations.set(key,op);
   return {token:op.token,total:op.ids.length,org:new URL(ctx.origin).hostname};
 }
 async function debugConfirm(ctx,message){
   const {key,op}=debugGet(ctx,message.token,'preview');op.count=1;
   try{
-    if(op.selection.filter==='mine'&&await debugCurrentUser(ctx)!==op.current)throw Error('Debug selection changed; confirm again');
     const live=await debugRows(ctx,op.kind);
-    const allowed=new Set(live.filter(row=>debugMatching(row,op.selection.filter,op.current)).map(row=>row.id));
+    const allowed=new Set(live.filter(row=>debugMatching(row,op.selection.filter)).map(row=>row.id));
     if(!op.ids.every(id=>allowed.has(id)))throw Error('Debug selection changed; confirm again');
     await debugLive(ctx.sender);debugSame(ctx,key,op);
     op.phase='confirmed';op.expires=Date.now()+600000;

@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Version 3.0.0 is the current published release. Version 3.1.0 is a release candidate pending repository scans and store submission. Earlier development builds are not supported for public use.
+Version 3.0.0 is the current published release. Version 3.1.0 is a revised candidate pending targeted testing, repository scans and store approval. Earlier development builds are not supported for public use.
 
 ## Reporting a Vulnerability
 
@@ -22,7 +22,7 @@ Use least-privilege accounts and test destructive operations only in authorized 
 
 - 512 mocked navigation and origin assertions: passed.
 - 87 preference, scope and interface-switch route assertions: passed.
-- 72 mocked debug-management assertions: passed.
+- 71 mocked debug-management assertions: passed.
 - Mock dock and popup interaction suites and JavaScript syntax checks: passed.
 - Package integrity, baseline permission/host comparison, expected runtime files and common hardcoded-secret pattern check: passed.
 - HTTPS and parsed, complete-domain validation remain required for supported Salesforce origins. Sessions and cache scopes remain isolated. The eight sensitive categories are still excluded from persistence; source bodies are stripped.
@@ -32,13 +32,13 @@ Use least-privilege accounts and test destructive operations only in authorized 
 
 - Chrome: metadata search/navigation in Classic and Lightning after hostname hardening; popup feature toggles, independent dock customization, theme persistence, native interface switching and coverage; debug log and trace flag deletion and cancellation in Classic; consolidated deletion in Lightning.
 - Edge: settings/appearance including the revised Light default and additional icons; core Salesforce search/navigation, coverage, interface switching and ID conversion; consolidated Classic/Lightning Debug Logs verification.
-- These reports apply to the successive test builds, not an independent exhaustive check of every feature or every race condition. The final candidate uses the same runtime JavaScript and CSS as Appearance Test 9.
+- These reports apply to the successive test builds, not an independent exhaustive check of every feature or every race condition. The Dec 20 revision removes the own-trace-flag action and current-user lookup and needs a targeted debug-management retest. All other feature code is unchanged.
 
-### Pending before publication
+### GitHub results and public privacy policy
 
-- GitHub CodeQL analysis of this exact source revision, and GitHub secret-scanning review. The local environment does not have CodeQL or a dedicated secret-scanning CLI; the local pattern check is not a substitute.
-- Public privacy policy and both store privacy declarations: disclose current-user profile and trace flag identifier processing, including local-only processing, before releasing the new functionality.
-- Final release packaging and store approval.
+On December 19, 2026, the maintainer supplied screenshots of a successful CodeQL run on main (run #4), showing zero open code-scanning alerts and all four previous High-severity findings closed as fixed. The maintainer reported zero open secret-scanning alerts and an updated public privacy policy. These are results for the earlier candidate. The Dec 20 revised candidate removes the own-trace-flag action, the current-user resource request and traced-user ID field from the debug-management queries. A repeat CodeQL scan and secret-scanning check on the revised source are pending; permissions are unchanged. Absence of open findings does not prove absence of vulnerabilities.
+
+The updated public privacy policy for this revision, store-specific privacy declarations, listing updates, and approval remain to be verified before publication.
 
 ### Residual limitations
 

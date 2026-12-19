@@ -6,7 +6,7 @@ Supports Salesforce Classic and Lightning Experience in Google Chrome and Micros
 
 ## Current Version
 
-**v3.1.0 (release candidate; pending repository scans and store submission)**
+**v3.1.0** — revised store candidate; targeted retest and repository scan pending.
 
 ## Features
 
@@ -32,7 +32,7 @@ Supports Salesforce Classic and Lightning Experience in Google Chrome and Micros
 ### Debug Logs Management
 - View the total number of debug logs.
 - Clear all accessible debug logs.
-- Clear user trace flags: all, Developer Console, or your own.
+- Clear user trace flags: all accessible user trace flags or Developer Console trace flags only.
 - User trace flag deletion is restricted to USER_DEBUG and DEVELOPER_LOG. Class/trigger trace-level overrides and debug levels are not deleted.
 - Confirm the exact snapshot count before deletion. New records created after the snapshot are not included.
 - Confirmation required before deletion.
