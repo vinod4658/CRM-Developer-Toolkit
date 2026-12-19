@@ -240,5 +240,21 @@
 #sfsh-panel #sfsh-clear-cache { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--control); color:var(--ink); cursor:pointer; }
 
 
-#sfsh-dock-stack { position:fixed; right:0; top:40%; z-index:2147483001; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
-#sfsh-dock-stack > #sfsh-dock-tab { position:relative; top:auto; right:auto; }
+
+#sfsh-panel.crm-custom-accent{--accent:var(--crm-search-accent);--accent-ink:var(--crm-search-ink)}
+#sfsh-panel.crm-custom-accent .sfsh-header{background:var(--crm-search-accent)}
+#sfsh-panel.crm-custom-accent .sfsh-heading{color:var(--crm-search-ink)}
+
+/* Terminal theme: near black surfaces and readable green accents.
+   User-customized search colours still override the theme accent. */
+#sfsh-panel.sfsh-terminal { --surface:#070d09; --ink:#d4f5db; --muted:#9ab7a3; --line:#294333; --control:#101913; --card:#132219; --hover:#1c3626; --accent:#50e38b; --accent-ink:#071c0f; --green:#50e38b; --track:#294334; --match:#23533a; color-scheme:dark; }
+#sfsh-panel.sfsh-terminal:not(.crm-custom-accent) .sfsh-header { background:#101913; border-bottom:1px solid var(--line); }
+#sfsh-panel.sfsh-terminal:not(.crm-custom-accent) .sfsh-heading { color:var(--accent); }
+#sfsh-panel.sfsh-terminal #sfsh-settings { background:#173b23; color:#50e38b; }
+#sfsh-panel.sfsh-terminal #sfsh-dock-toggle { color:#d4f5db; }
+#sfsh-panel.sfsh-terminal .sfsh-status.error { color:#ff9c9c; }
+#sfsh-panel.sfsh-terminal .sfsh-status.success { color:#50e38b; }
+#sfsh-panel.sfsh-terminal .sfsh-search-wrap>svg { color:var(--accent); }
+#sfsh-panel.sfsh-terminal.crm-custom-accent { --accent:var(--crm-search-accent); --accent-ink:var(--crm-search-ink); }
+#sfsh-panel.sfsh-terminal.crm-custom-accent .sfsh-header { background:var(--crm-search-accent); }
+#sfsh-panel.sfsh-terminal.crm-custom-accent .sfsh-heading { color:var(--crm-search-ink); }

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "CRM Developer Toolkit",
-  "version": "3.0.0",
-  "description": "A free, open-source toolkit for Salesforce metadata search, debug logs, ID conversion and Apex coverage.",
+  "version": "3.1.0",
+  "description": "Salesforce metadata search, debug logs, trace flags, ID conversion, Apex coverage and interface switching.",
   "permissions": [
     "storage",
     "cookies"
@@ -23,11 +23,16 @@
       ],
       "js": [
         "org-preferences.js",
+        "toolkit-preferences.js",
+        "docks.js",
         "metadata.js",
-        "content.js"
+        "content.js",
+        "switcher-context.js",
+        "switcher.js"
       ],
       "css": [
-        "styles.css"
+        "styles.css",
+        "docks.css"
       ],
       "run_at": "document_idle"
     },
@@ -42,7 +47,10 @@
         "debug-logs.js"
       ],
       "all_frames": true,
-      "run_at": "document_idle"
+      "run_at": "document_idle",
+      "css": [
+        "debug-logs.css"
+      ]
     },
     {
       "matches": [
@@ -52,12 +60,16 @@
         "https://*.lightning.salesforce.com/*"
       ],
       "js": [
+        "org-preferences.js",
+        "toolkit-preferences.js",
+        "docks.js",
         "coverage-context.js",
         "coverage.js",
         "frame-dismiss.js"
       ],
       "css": [
-        "coverage.css"
+        "coverage.css",
+        "docks.css"
       ],
       "all_frames": true,
       "run_at": "document_idle"
@@ -95,5 +107,6 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     }
-  }
+  },
+  "version_name": "3.1.0"
 }

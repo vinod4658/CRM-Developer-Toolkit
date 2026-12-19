@@ -1,3 +1,53 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CRM Developer Toolkit</title><link rel="stylesheet" href="popup.css"><script src="org-preferences.js" defer></script><script src="popup.js" defer></script></head>
-<body><header><img src="icons/icon48.png" alt="" width="36" height="36"><div><h1>CRM Developer Toolkit</h1><small id="version"></small></div></header><main><h2>Salesforce ID Converter</h2><label for="source">15-character ID</label><input id="source" type="text" maxlength="256" placeholder="Enter or paste Salesforce ID" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="validation"><div id="validation" role="status">0/15 characters</div><div class="arrow" aria-hidden="true">↓</div><label for="result">18-character ID</label><input id="result" type="text" readonly placeholder="Converted ID appears here" autocomplete="off" spellcheck="false"><div class="actions"><button id="copy" disabled>Copy ID</button><button id="clear">Clear</button></div><div id="status" role="status"></div></main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Developer Toolkit</title><link rel="stylesheet" href="popup.css">
+<script src="org-preferences.js" defer></script><script src="toolkit-preferences.js" defer></script><script src="docks.js" defer></script><script src="popup.js" defer></script>
+</head>
+<body>
+<header class="app-header">
+  <img src="icons/icon48.png" alt="" width="36" height="36">
+  <div class="brand"><h1>CRM Developer Toolkit</h1><small id="version"></small></div>
+  <button class="icon-button" type="button" id="settings-open" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2 3 3-.4 1.8 3.1-1.5 2.8 1.5 2.8L17 16.4l-3-.4-2 3-2-3-3 .4-1.8-3.1 1.5-2.8L5.2 7.7 7 4.6l3 .4z" transform="translate(0 1.5)"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
+</header>
+<main id="converter" hidden>
+  <h2>Salesforce ID Converter</h2>
+  <label for="source">15-character ID</label>
+  <input id="source" type="text" maxlength="256" placeholder="Enter or paste Salesforce ID" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="validation">
+  <div id="validation" role="status">0/15 characters</div>
+  <div class="arrow" aria-hidden="true">↓</div>
+  <label for="result">18-character ID</label>
+  <input id="result" type="text" readonly placeholder="Converted ID appears here" autocomplete="off" spellcheck="false">
+  <div class="actions"><button id="copy">Copy ID</button><button id="clear">Clear</button></div>
+  <div id="status" role="status"></div>
+</main>
+<section id="converter-off" hidden><p class="disabled-message">ID converter is disabled.</p></section>
+<section id="settings" hidden>
+  <div class="section-title"><h2>Settings</h2></div>
+  <div class="segmented" role="group" aria-label="Settings section">
+    <button type="button" id="section-features" aria-pressed="true">Features</button>
+    <button type="button" id="section-appearance" aria-pressed="false">Appearance</button>
+  </div>
+  <div id="features" class="settings-pane">
+    <div class="feature-list">
+      <label class="feature"><span class="feature-icon" data-glyph="id"></span><span>15-to-18 ID Converter</span><input type="checkbox" id="feature-converter" role="switch"></label>
+      <label class="feature"><span class="feature-icon" data-glyph="code"></span><span>Code Coverage</span><input type="checkbox" id="feature-coverage" role="switch"></label>
+      <label class="feature"><span class="feature-icon" data-glyph="classic"></span><span>Interface Switcher</span><input type="checkbox" id="feature-switcher" role="switch"></label>
+    </div>
+  </div>
+  <div id="appearance" class="settings-pane" hidden>
+    <p id="scope" class="scope"></p>
+    <div id="appearance-controls" hidden>
+      <div class="theme-line"><span>Theme</span><div class="segmented theme-control" role="group" aria-label="Theme"><button type="button" id="theme-light" aria-pressed="true">Light</button><button type="button" id="theme-dark" aria-pressed="false">Dark</button><button type="button" id="theme-terminal" aria-pressed="false">Terminal</button></div></div>
+      <div class="dock-toolbar"><span class="field-label">Customize dock</span><button type="button" id="reset-appearance" class="reset-button">Reset</button></div>
+      <div class="segmented dock-tabs" role="group" aria-label="Choose dock"><button type="button" data-dock="search" aria-pressed="true">Search</button><button type="button" data-dock="coverage" aria-pressed="false">Coverage</button><button type="button" data-dock="switcher" aria-pressed="false">Switcher</button></div>
+      <div id="dock-settings"></div>
+    </div>
+  </div>
+  <div id="settings-status" role="status" aria-live="polite"></div>
+</section>
+</body>
+</html>

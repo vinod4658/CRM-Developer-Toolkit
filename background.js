@@ -1,4 +1,4 @@
-importScripts("coverage-context.js");
+importScripts("coverage-context.js","debug-service.js");
 // CRM Advanced Metadata Searcher background service worker.
 // Uses the browser's existing Salesforce session cookie; no OAuth flow,
 // client secret, token persistence, or token logging.
@@ -33,26 +33,9 @@ const pages = new Map();
 const describeNames = new Map();
 function purgeScope(scope){versions.delete(scope);validations.delete(scope);describeNames.delete(scope);for(const [k,v] of pages)if(v.scope===scope)pages.delete(k);}
 const operations = new Map();
-const opKey = (s,o)=>o+":"+s.tab.id+":"+s.frameId+":"+(s.documentId||"");
-const logId = x=>typeof x==="string"&&/^07L[a-zA-Z0-9]{12}(?:[a-zA-Z0-9]{3})?$/.test(x);
-async function beginDelete(m,s) {
- if(!debugContext(s)||!s.documentId||!Array.isArray(m.ids)||!m.ids.length||m.ids.length>100000||new Set(m.ids).size!==m.ids.length||!m.ids.every(logId))throw new Error("Invalid deletion selection");
- const {sid,state}=await sessionContext(s), key=opKey(s,state.owner.origin);
- for(const [k,v] of operations){if(v.expires<Date.now()&&!v.count)operations.delete(k);else if(v.owner===state.owner.key)throw new Error("Deletion already in progress");}
- const op={owner:state.owner.key,session:state.scope,ids:new Set(),active:new Set(),done:new Set(),count:0,expires:Date.now()+600000}; operations.set(key,op);
- try {
- const base=state.owner.origin+'/services/data/'+await versionFor(state.owner.origin,sid,state)+'/tooling/query/';
- let url=base+'?q='+encodeURIComponent('SELECT Id, LogLength FROM ApexLog'); const live=new Set(),seen=new Set();
- while(url){if(seen.has(url)||seen.size>=1000)throw new Error('Invalid log pagination');seen.add(url);
- const r=await fetch(url,{headers:{Authorization:`Bearer ${sid}`,Accept:'application/json'},redirect:'error',credentials:'omit',cache:'no-store',signal:sessionSignal(state)});await checkResponse(r,state);if(!r.ok)throw new Error('Log authorization query failed');const data=await boundedJson(r);assertSession(state);
- if(!Array.isArray(data.records)||typeof data.done!=='boolean')throw new Error('Invalid log response');for(const row of data.records){if(!logId(row.Id))throw new Error('Invalid log ID');live.add(row.Id);if(live.size>100000)throw new Error('Too many logs');}
- if(data.done)url=null;else {const next=data.nextRecordsUrl;if(typeof next!=='string'||!next.startsWith(new URL(base).pathname)||!/^\/services\/data\/v\d+\.0\/tooling\/query\/[a-zA-Z0-9_-]+$/.test(next))throw new Error('Invalid log pagination');url=state.owner.origin+next;}}
- if(!m.ids.every(id=>live.has(id)))throw new Error('Log selection changed; confirm again');assertSession(state);if(operations.get(key)!==op)throw new Error('Deletion authorization expired');op.ids=new Set(m.ids);
- }catch(e){if(operations.get(key)===op)operations.delete(key);throw e;}
-}
 async function boundedText(r,limit=64*1024*1024){const reader=r.body?.getReader();if(!reader)return '';let size=0;const decoder=new TextDecoder();let text='';try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit)throw new Error('API response too large');text+=decoder.decode(value,{stream:true});}return text+decoder.decode();}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}}
 async function boundedJson(r){return JSON.parse(await boundedText(r));}
-const queryTemplates = new Set(["SELECT Id, Name, MasterLabel, Value, NamespacePrefix FROM ExternalString ORDER BY Name", "SELECT Id, Name, DeveloperName, Subject, Body, HtmlValue, TemplateType FROM EmailTemplate ORDER BY Name", "SELECT Id, DeveloperName, NamespacePrefix, TableEnumOrId FROM CustomField ORDER BY DeveloperName", "SELECT Id, DeveloperName, MasterLabel FROM CustomTab ORDER BY DeveloperName", "SELECT Id, DeveloperName, LatestVersionId, LatestVersion.MasterLabel, LatestVersion.VersionNumber, LatestVersion.Status FROM FlowDefinition ORDER BY DeveloperName", "SELECT Id, ValidationName, EntityDefinitionId, EntityDefinition.QualifiedApiName, Active, Description, ErrorMessage FROM ValidationRule ORDER BY ValidationName", "SELECT Id, Name, DeveloperName, SobjectType, IsActive FROM RecordType ORDER BY Name", "SELECT DurableId, QualifiedApiName, Label, IsCustomSetting FROM EntityDefinition WHERE QualifiedApiName LIKE '%__c' ORDER BY QualifiedApiName", "SELECT DurableId, QualifiedApiName, Label, IsCustomSetting, KeyPrefix FROM EntityDefinition WHERE QualifiedApiName LIKE '%__c' ORDER BY QualifiedApiName", "SELECT Id, Name, DeveloperName FROM Group WHERE Type = 'Queue' ORDER BY Name", "SELECT Id, Name, DeveloperName FROM Group WHERE Type = 'Regular' ORDER BY Name", "SELECT Id, Name FROM Profile ORDER BY Name", "SELECT Id, Name, Label, NamespacePrefix FROM PermissionSet WHERE IsOwnedByProfile = false ORDER BY Name", "SELECT Id, DeveloperName, MasterLabel FROM PermissionSetGroup ORDER BY DeveloperName", "SELECT Id, Name, ApiVersion, Status FROM ApexClass ORDER BY Name", "SELECT Id, Body FROM ApexClass ORDER BY Name", "SELECT Id, DeveloperName, MasterLabel FROM FlexiPage ORDER BY DeveloperName", "SELECT Id, Name, TableEnumOrId FROM Layout ORDER BY Name", "SELECT Id, Name, MasterLabel, Markup FROM ApexPage ORDER BY Name", "SELECT Id, LogLength FROM ApexLog", "SELECT Id, Name, Body, Status, TableEnumOrId FROM ApexTrigger ORDER BY Name", "SELECT Id, Name, Body, ApiVersion, Status FROM ApexClass ORDER BY Name", "SELECT Id, Name, LastModifiedDate FROM ApexClass ORDER BY Name", "SELECT Id, Name, LastModifiedDate FROM ApexTrigger ORDER BY Name", "SELECT Id, Name, LastModifiedDate FROM ApexPage ORDER BY Name", "SELECT Id, Name, DeveloperName, LastModifiedDate FROM EmailTemplate ORDER BY Name", "SELECT DurableId, QualifiedApiName, Label FROM EntityDefinition WHERE QualifiedApiName LIKE '%__mdt' ORDER BY QualifiedApiName", "SELECT DurableId, QualifiedApiName, Label, KeyPrefix FROM EntityDefinition WHERE QualifiedApiName LIKE '%__mdt' ORDER BY QualifiedApiName"]);
+const queryTemplates = new Set(["SELECT Id, Name, MasterLabel, Value, NamespacePrefix FROM ExternalString ORDER BY Name", "SELECT Id, Name, DeveloperName, Subject, Body, HtmlValue, TemplateType FROM EmailTemplate ORDER BY Name", "SELECT Id, DeveloperName, NamespacePrefix, TableEnumOrId FROM CustomField ORDER BY DeveloperName", "SELECT Id, DeveloperName, MasterLabel FROM CustomTab ORDER BY DeveloperName", "SELECT Id, DeveloperName, LatestVersionId, LatestVersion.MasterLabel, LatestVersion.VersionNumber, LatestVersion.Status FROM FlowDefinition ORDER BY DeveloperName", "SELECT Id, ValidationName, EntityDefinitionId, EntityDefinition.QualifiedApiName, Active, Description, ErrorMessage FROM ValidationRule ORDER BY ValidationName", "SELECT Id, Name, DeveloperName, SobjectType, IsActive FROM RecordType ORDER BY Name", "SELECT DurableId, QualifiedApiName, Label, IsCustomSetting FROM EntityDefinition WHERE QualifiedApiName LIKE '%__c' ORDER BY QualifiedApiName", "SELECT DurableId, QualifiedApiName, Label, IsCustomSetting, KeyPrefix FROM EntityDefinition WHERE QualifiedApiName LIKE '%__c' ORDER BY QualifiedApiName", "SELECT Id, Name, DeveloperName FROM Group WHERE Type = 'Queue' ORDER BY Name", "SELECT Id, Name, DeveloperName FROM Group WHERE Type = 'Regular' ORDER BY Name", "SELECT Id, Name FROM Profile ORDER BY Name", "SELECT Id, Name, Label, NamespacePrefix FROM PermissionSet WHERE IsOwnedByProfile = false ORDER BY Name", "SELECT Id, DeveloperName, MasterLabel FROM PermissionSetGroup ORDER BY DeveloperName", "SELECT Id, Name, ApiVersion, Status FROM ApexClass ORDER BY Name", "SELECT Id, Body FROM ApexClass ORDER BY Name", "SELECT Id, DeveloperName, MasterLabel FROM FlexiPage ORDER BY DeveloperName", "SELECT Id, Name, TableEnumOrId FROM Layout ORDER BY Name", "SELECT Id, Name, MasterLabel, Markup FROM ApexPage ORDER BY Name", "SELECT Id, Name, Body, Status, TableEnumOrId FROM ApexTrigger ORDER BY Name", "SELECT Id, Name, Body, ApiVersion, Status FROM ApexClass ORDER BY Name", "SELECT Id, Name, LastModifiedDate FROM ApexClass ORDER BY Name", "SELECT Id, Name, LastModifiedDate FROM ApexTrigger ORDER BY Name", "SELECT Id, Name, LastModifiedDate FROM ApexPage ORDER BY Name", "SELECT Id, Name, DeveloperName, LastModifiedDate FROM EmailTemplate ORDER BY Name", "SELECT DurableId, QualifiedApiName, Label FROM EntityDefinition WHERE QualifiedApiName LIKE '%__mdt' ORDER BY QualifiedApiName", "SELECT DurableId, QualifiedApiName, Label, KeyPrefix FROM EntityDefinition WHERE QualifiedApiName LIKE '%__mdt' ORDER BY QualifiedApiName"]);
 function allowedQuery(q) {if(typeof q!=="string"||q.length>32000)return false;return queryTemplates.has(q) || /^SELECT DurableId, QualifiedApiName FROM EntityDefinition WHERE (?:DurableId|QualifiedApiName) IN \('[a-zA-Z0-9_]+'(?:,'[a-zA-Z0-9_]+')*\) LIMIT 200$/.test(q);}
 function debugContext(sender) {senderOrigin(sender); const frame = new URL(sender.url), top = new URL(sender.tab.url); return /^\/(?:setup\/ui\/(?:listDebugLogs\.apexp|listApexTraces\.apexp|debugLogs\.jsp)|lightning\/setup\/(?:ApexDebugLogs|DebugLogs)\/(?:home|page)|07L)\/?$/i.test(frame.pathname) && /^\/(?:setup\/ui\/(?:listDebugLogs\.apexp|listApexTraces\.apexp|debugLogs\.jsp)|lightning\/setup\/(?:ApexDebugLogs|DebugLogs)\/(?:home|page)|07L)\/?$/i.test(top.pathname);}
 
@@ -168,42 +151,6 @@ async function handleApiRequest(message, sender) {
     describeNames.set(state.scope,new Set(data.sobjects.map(x=>x?.name).filter(x=>typeof x==='string'&&/^[a-zA-Z][a-zA-Z0-9_]*$/.test(x))));
   }
   return { data, apiHost: new URL(apiOrigin).hostname };
-}
-
-// Only ApexLog IDs are accepted; construct every destructive endpoint internally.
-async function deleteLogBatch(message, sender) {
-  const ids = message.ids;
-  
-  if (!debugContext(sender)) throw new Error("Invalid debug log context");
-  if (!Array.isArray(ids) || !ids.length || ids.length > 200 ||
-      new Set(ids).size !== ids.length || !ids.every(id => typeof id === "string" && /^07L[a-zA-Z0-9]{12}(?:[a-zA-Z0-9]{3})?$/.test(id))) {
-    throw new Error("Invalid ApexLog batch.");
-  }
-  const origin = senderOrigin(sender);
-  const {sid,state} = await sessionContext(sender);
-  if (!sid) throw new Error("No Salesforce session.");
-  const op=operations.get(opKey(sender,origin));
-  if(!op||op.ending||op.expires<Date.now()||op.session!==state.scope||op.count>=10||ids.some(id=>!op.ids.has(id)||op.active.has(id)||op.done.has(id))) throw new Error("Deletion authorization invalid");
-  op.count++; ids.forEach(id=>op.active.add(id));
-  try {
-  const base = `/services/data/${await versionFor(origin,sid,state)}/composite`;
-  const url = batch => base + "/sobjects?ids=" + batch.join(",") + "&allOrNone=false";
-  const response = await fetch(origin + url(ids), {
-    method: "DELETE", headers:{Authorization:`Bearer ${sid}`,Accept:"application/json"},
-    redirect:"error",cache:"no-store",credentials:"omit",signal:sessionSignal(state)
-  });
-  await checkResponse(response,state);
-  if (!response.ok) throw new Error(`Bulk deletion HTTP ${response.status}`);
-  const data = await boundedJson(response);
-  assertSession(state);
-  const succeeded = new Set();
-  const collect = (body, batch) => {
-    if (!Array.isArray(body)) return;
-    for (const r of body) if (r?.success === true && batch.includes(r.id)) succeeded.add(r.id);
-  };
-  collect(data, ids);
-  ids.forEach(id=>op.done.add(id)); return {succeeded:[...succeeded]};
-  } finally {ids.forEach(id=>op.done.add(id));op.count--; ids.forEach(id=>op.active.delete(id));if(op.ending&&!op.count&&operations.get(opKey(sender,origin))===op)operations.delete(opKey(sender,origin));}
 }
 
 // Fixed, read-only Setup endpoint; never accept a caller-supplied URL.
@@ -344,11 +291,11 @@ async function readCoverage(sender) {
   const record=validateCoverageResponse(data,id); return {record,state};
 }
 
-const PUBLIC_ERRORS=new Set(["API discovery failed", "API response too large", "Cache cleanup failed", "Cache transaction failed", "Cookie store unavailable", "Could not identify the Salesforce tab. Reload Salesforce and try again.", "Coverage busy. Try again.", "Coverage cannot be safely aligned with this code viewer.", "Coverage page changed", "Cross-org frame", "Deletion already in progress", "Deletion authorization expired", "Deletion authorization invalid", "Describe object blocked", "Endpoint blocked", "Insufficient API versions", "Invalid API destination", "Invalid API discovery", "Invalid API path", "Invalid API version", "Invalid ApexLog batch.", "Invalid coverage context", "Invalid coverage frame", "Invalid coverage response", "Invalid debug context", "Invalid debug log context", "Invalid deletion selection", "Invalid document", "Invalid frame", "Invalid log ID", "Invalid log pagination", "Invalid log response", "Invalid sender", "Log authorization query failed", "Log selection changed; confirm again", "No Salesforce session", "No Salesforce session.", "No stored coverage. Run tests in Salesforce first.", "No supported coverage viewer found in this page.", "Query blocked", "Salesforce API access denied (HTTP 403)", "Salesforce did not return the Custom Tabs Setup listing.", "Salesforce must be open over HTTPS.", "Salesforce session changed; reload the page.", "Salesforce session expired", "Salesforce session expired or not API-enabled", "Setup response too large", "This tab is not on a supported Salesforce domain.", "Too many logs", "Too many objects", "Unable to validate Salesforce session", "Unknown pagination"]);
+const PUBLIC_ERRORS=new Set(["Invalid debug selection","Invalid debug response","Invalid debug pagination","Debug query unavailable","Debug page changed; reopen the tool","Unable to identify current Salesforce user","Too many debug records","Debug selection changed; confirm again","Debug deletion interrupted","Code Coverage is disabled","API discovery failed", "API response too large", "Cache cleanup failed", "Cache transaction failed", "Cookie store unavailable", "Could not identify the Salesforce tab. Reload Salesforce and try again.", "Coverage busy. Try again.", "Coverage cannot be safely aligned with this code viewer.", "Coverage page changed", "Cross-org frame", "Deletion already in progress", "Deletion authorization expired", "Deletion authorization invalid", "Describe object blocked", "Endpoint blocked", "Insufficient API versions", "Invalid API destination", "Invalid API discovery", "Invalid API path", "Invalid API version", "Invalid ApexLog batch.", "Invalid coverage context", "Invalid coverage frame", "Invalid coverage response", "Invalid debug context", "Invalid debug log context", "Invalid deletion selection", "Invalid document", "Invalid frame", "Invalid log ID", "Invalid log pagination", "Invalid log response", "Invalid sender", "Log authorization query failed", "Log selection changed; confirm again", "No Salesforce session", "No Salesforce session.", "No stored coverage. Run tests in Salesforce first.", "No supported coverage viewer found in this page.", "Query blocked", "Salesforce API access denied (HTTP 403)", "Salesforce did not return the Custom Tabs Setup listing.", "Salesforce must be open over HTTPS.", "Salesforce session changed; reload the page.", "Salesforce session expired", "Salesforce session expired or not API-enabled", "Setup response too large", "This tab is not on a supported Salesforce domain.", "Too many logs", "Too many objects", "Unable to validate Salesforce session", "Unknown pagination"]);
 function publicError(error){const message=error?.message; if(PUBLIC_ERRORS.has(message))return message; if(typeof message==="string"&&/^(?:Salesforce API returned HTTP |Bulk deletion HTTP )[1-5][0-9]{2}$/.test(message))return message; if(typeof message==="string"&&/^Coverage unavailable \(HTTP [1-5][0-9]{2}\)$/.test(message))return message; if(error?.name==="TimeoutError")return "signal timed out"; return "Salesforce operation unavailable. Try Refresh.";}
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message.type!=="string") return;
-  const schemas={SFSH_FRAME_OUTSIDE_CLICK:[],SFSH_COVERAGE_DOCK:['hide'],SFSH_COVERAGE_READY:['nonce'],SFSH_LOG_BEGIN:['ids'],SFSH_LOG_END:[],SFSH_LOG_COLLECTION_DELETE:['ids'],SFSH_TAB_SETUP:[],SFSH_CACHE_SCOPE:[],SFSH_CACHE_GET:['scope'],SFSH_CACHE_PUT:['scope','category','entry'],SFSH_CACHE_CLEAR:['scope'],SFSH_API_GET:['path','batchSize']};
+  const schemas={SFSH_FRAME_OUTSIDE_CLICK:[],SFSH_COVERAGE_DOCK:['hide'],SFSH_COVERAGE_READY:['nonce'],SFSH_DEBUG_SUMMARY:['kind'],SFSH_DEBUG_PREPARE:['kind','filter'],SFSH_DEBUG_CONFIRM:['token'],SFSH_DEBUG_STEP:['token'],SFSH_DEBUG_VERIFY:['token'],SFSH_DEBUG_END:['token'],SFSH_TAB_SETUP:[],SFSH_CACHE_SCOPE:[],SFSH_CACHE_GET:['scope'],SFSH_CACHE_PUT:['scope','category','entry'],SFSH_CACHE_CLEAR:['scope'],SFSH_API_GET:['path','batchSize']};
   if(!Object.hasOwn(schemas,message.type)||Object.keys(message).some(k=>k!=='type'&&!schemas[message.type].includes(k))){sendResponse({ok:false,error:'Invalid message'});return;}
   if (message.type === "SFSH_FRAME_OUTSIDE_CLICK") {
     try {
@@ -367,10 +314,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ok:probe.target.documentId===sender.documentId});
     }catch{sendResponse({ok:false});}return;
   }
-  if (sender.frameId!==0 && !["SFSH_API_GET","SFSH_LOG_BEGIN","SFSH_LOG_END","SFSH_LOG_COLLECTION_DELETE"].includes(message.type)) {sendResponse({ok:false,error:"Invalid frame"});return;}
+  if (sender.frameId!==0 && !DEBUG_TYPES.has(message.type)) {sendResponse({ok:false,error:"Invalid frame"});return;}
   if (sender.frameId!==0 && !(()=>{try{return debugContext(sender);}catch{return false;}})()) {sendResponse({ok:false,error:"Invalid frame"});return;}
   if(message?.type==="SFSH_COVERAGE_DOCK"){
     (async()=>{
+      const prefs=await chrome.storage.local.get("crmToolkitFeaturesV1");if(prefs.crmToolkitFeaturesV1?.coverage===false)throw new Error("Code Coverage is disabled");
       senderOrigin(sender);const id=coverageRecord(sender.url),top=coverageRecord(sender.tab.url);
       if(sender.frameId!==0||!id||!top||id.slice(0,15)!==top.slice(0,15)||typeof message.hide!=="boolean")throw new Error("Invalid coverage context");
       const result=message.hide?{}:await readCoverage(sender);
@@ -398,10 +346,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return rec?.NumLinesCovered===0?{allRed:true}:{};
     })().then(result=>sendResponse({ok:true,...result})).catch(e=>sendResponse({ok:false,error:publicError(e)}));return true;
   }
-  if(message?.type === "SFSH_LOG_BEGIN" || message?.type === "SFSH_LOG_END") { (async()=>{if(message.type==="SFSH_LOG_BEGIN") await beginDelete(message,sender); else {if(!debugContext(sender))throw new Error("Invalid debug context");const key=opKey(sender,senderOrigin(sender)),op=operations.get(key);if(op){op.ending=true;if(!op.count)operations.delete(key);}} return {};})().then(()=>sendResponse({ok:true})).catch(e=>sendResponse({ok:false,error:publicError(e)})); return true; }
-  if (["SFSH_LOG_COLLECTION_DELETE"].includes(message?.type)) {
-    deleteLogBatch(message,sender).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:publicError(error)}));
-    return true;
+  if (DEBUG_TYPES.has(message.type)) {
+    handleDebug(message,sender).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:publicError(error)}));return true;
   }
   if (message?.type === "SFSH_TAB_SETUP") {
     fetchTabSetup(sender).then(result => sendResponse({ok:true,...result})).catch(error => sendResponse({ok:false,error:publicError(error)}));

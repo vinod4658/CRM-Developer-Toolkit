@@ -5,6 +5,7 @@
   let debounceTimer = null;
   let requestSequence = 0;
   let sessionUnavailable = false;
+  let searchDock=null;
   let selectedType = "apex";
   let searchMode = "both";
   const checks = new Map(), changeStates = new Map(), manual = new Set();
@@ -50,16 +51,16 @@
   function injectPanel() {
     if (authPage() || sessionUnavailable) return;
     if (document.getElementById(PANEL_ID)) return;
-    document.getElementById("sfsh-dock-stack")?.remove();
+    searchDock?.destroy();searchDock=null;
     document.getElementById("sfsh-dock-tab")?.remove();
 
     // Only mount on Salesforce application hosts, independently of Setup.
-    if (!/(?:\.my\.salesforce-setup\.com|\.my\.salesforce\.com|\.lightning\.force\.com|\.salesforce\.com)$/i.test(location.hostname) || /^(login|test|help|developer|www)\.salesforce\.com$/i.test(location.hostname)) return;
+    if (!sfshPreferenceKeys(location.href)) return;
 
     const panel = create("section");
     panel.id = PANEL_ID;
     setMarkup(panel, `
-      <header class="sfsh-header"><img class="sfsh-logo" alt=""/><div class="sfsh-heading">CRM Developer Toolkit</div><button type="button" id="sfsh-settings" aria-label="Settings" title="Settings" aria-expanded="false">⚙</button><button type="button" id="sfsh-theme" aria-label="Switch to dark mode">${glyph('moon')}</button><button type="button" id="sfsh-dock-toggle" title="Close search panel" aria-label="Close search panel">${glyph('close')}</button></header>
+      <header class="sfsh-header"><img class="sfsh-logo" alt=""/><div class="sfsh-heading">CRM Developer Toolkit</div><button type="button" id="sfsh-settings" aria-label="Cache settings" title="Cache settings" aria-expanded="false">⚙</button><button type="button" id="sfsh-dock-toggle" title="Close search panel" aria-label="Close search panel">${glyph('close')}</button></header>
       <div class="sfsh-body">
       <div class="sfsh-select-row">
         <div class="sfsh-select-wrap"><span id="sfsh-type-icon">${glyph("code")}</span><select id="sfsh-category" aria-label="Select metadata type"></select></div>
@@ -75,18 +76,16 @@
     panel.hidden = true;
     document.body.appendChild(panel);
     $(".sfsh-logo", panel).src = chrome.runtime.getURL("icons/icon48.png");
-    const themeButton = $("#sfsh-theme", panel);
     const pref = sfshPreferenceKeys(location.href);
     if (!pref) { panel.remove(); return; }
     let themeChanged = false;
-    function applyTheme(dark) {
-      panel.classList.toggle("sfsh-dark", dark);
-      setMarkup(themeButton, glyph(dark ? "sun" : "moon"));
-      themeButton.title = dark ? "Switch to light mode" : "Switch to dark mode";
-      themeButton.setAttribute("aria-label", themeButton.title);
+    function applyTheme(value) {
+      const theme=CRM_PREF.theme(value);
+      panel.classList.toggle("sfsh-dark", theme==="dark");
+      panel.classList.toggle("sfsh-terminal", theme==="terminal");
     }
-    chrome.storage.local.get(pref.theme).then(saved => { if (!themeChanged) applyTheme(saved[pref.theme] === "dark"); }).catch(()=>console.warn("[SFSH] Preference unavailable"));
-    themeButton.addEventListener("click", () => { themeChanged = true; const dark = !panel.classList.contains("sfsh-dark"); applyTheme(dark); chrome.storage.local.set({[pref.theme]:dark ? "dark" : "light"}).catch(()=>console.warn("[SFSH] Preference unavailable")); });
+    applyTheme();
+    chrome.storage.local.get(pref.theme).then(saved => { if (!themeChanged) applyTheme(saved[pref.theme]); }).catch(()=>console.warn("[SFSH] Preference unavailable"));
     const tab = create("button");
     tab.title = "CRM Developer Toolkit";
     tab.setAttribute("aria-label", "Metadata Search");
@@ -95,61 +94,37 @@
     tab.type = "button";
     tab.setAttribute("aria-controls", PANEL_ID);
     tab.setAttribute("aria-expanded", "false");
-    const stack = create("div");
-    stack.id = "sfsh-dock-stack";
-    stack.appendChild(tab);
-    document.body.appendChild(stack);
+    document.body.appendChild(tab);
     function setOpened(opened, restoreFocus = true) {
       panel.hidden = !opened;
       tab.setAttribute("aria-expanded", String(opened));
       if (opened) { $("#sfsh-search", panel).focus(); updateProgress(); if (window.SFSH.getCacheStatus().types[selectedType] === undefined && !window.SFSH.getTypeProgress()[selectedType]?.loading && !sessionUnavailable) runSearch(); checkSelected(); }
       else if (restoreFocus) tab.focus();
     }
-    let position = 0.4, drag = null, suppressClick = false, positionChanged = false;
-    function place() {
-      const top = Math.round(position * Math.max(0, innerHeight - stack.offsetHeight));
-      stack.style.top = `${top}px`;
-      panel.style.top = `${Math.min(top, Math.max(0, innerHeight - Math.min(360, innerHeight)))}px`;
-      panel.style.maxHeight = `calc(100vh - ${parseInt(panel.style.top, 10) + 8}px)`;
-    }
-    chrome.storage.local.get(pref.position).then(saved => {
-      if (!drag && !positionChanged && Number.isFinite(saved[pref.position])) { position = Math.max(0, Math.min(1, saved[pref.position])); place(); }
-    }).catch(()=>console.warn("[SFSH] Preference unavailable"));
-    window.addEventListener("resize", place);
-    const dockResize = new ResizeObserver(place);
-    dockResize.observe(stack);
-    tab.addEventListener("pointerdown", e => {
-      if (e.button !== 0) return;
-      drag = { y: e.clientY, top: tab.getBoundingClientRect().top, moved: false };
-      suppressClick = false;
-      tab.setPointerCapture(e.pointerId);
-    });
-    tab.addEventListener("pointermove", e => {
-      if (!drag) return;
-      const delta = e.clientY - drag.y;
-      if (Math.abs(delta) > 4) drag.moved = true;
-      if (!drag.moved) return;
-      position = Math.max(0, Math.min(1, (drag.top + delta) / Math.max(1, innerHeight - stack.offsetHeight)));
-      place();
-    });
-    function finishDrag() {
-      if (!drag) return;
-      suppressClick = drag.moved;
-      if (drag.moved) { positionChanged = true; chrome.storage.local.set({[pref.position]: position}).catch(()=>console.warn("[SFSH] Preference unavailable")); }
-      drag = null;
-    }
-    tab.addEventListener("pointerup", finishDrag);
-    tab.addEventListener("pointercancel", finishDrag);
-    tab.addEventListener("click", e => {
-      if (suppressClick && e.detail !== 0) { suppressClick = false; return; }
-      setOpened(panel.hidden); place();
-    });
+    const dock = searchDock = CRM_DOCK.attach(tab,'search',{onPlace:(appearance,offset)=>{
+      const {side,color,size}=appearance;
+      const clearance=size+14;
+      Object.assign(panel.style,{top:'auto',bottom:'auto',left:'auto',right:'auto',maxHeight:'calc(100vh - '+(clearance+6)+'px)'});
+      panel.style.maxWidth='calc(100vw - '+(side==='left'||side==='right'?clearance+13:16)+'px)';
+      panel.style.setProperty('--crm-search-accent',color);
+      panel.style.setProperty('--crm-search-ink',CRM_PREF.ink(color));
+      panel.classList.toggle('crm-custom-accent',color!=='#0176d3');
+      if(side==='left'||side==='right'){
+        panel.style[side]=clearance+'px';
+        const top=Math.min(offset,Math.max(0,innerHeight-Math.min(360,innerHeight)));
+        panel.style.top=top+'px';panel.style.maxHeight='calc(100vh - '+(top+8)+'px)';
+      }else{
+        panel.style[side]=clearance+'px';
+        panel.style.left=Math.max(0,Math.min(offset,innerWidth-panel.offsetWidth-8))+'px';
+      }
+    }});
+    tab.addEventListener("click", e => {if(!e.isTrusted)return;setOpened(panel.hidden);dock.place();});
     // Capture trusted outside clicks without interfering with Salesforce handlers.
-    // Keep the entire dock stack (including coverage controls) exempt.
+    // Keep the independent tool docks exempt.
     function dismissOutside(event) {
       if (!event.isTrusted || panel.hidden || !panel.isConnected) return;
       const path = event.composedPath();
-      if (path.includes(panel) || path.includes(stack)) return;
+      if (path.includes(panel) || path.includes(tab) || path.some(el=>el?.id==="crm-cov-dock"||el?.id==="crm-switcher-dock"||el?.id==="sf-interface-switcher-floating")) return;
       setOpened(false, false);
     }
     window.addEventListener("pointerdown", dismissOutside, true);
@@ -159,14 +134,9 @@
     });
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local" || !panel.isConnected) return;
-      if (Object.hasOwn(changes, pref.theme)) { themeChanged = true; applyTheme(changes[pref.theme].newValue === "dark"); }
-      if (Object.hasOwn(changes, pref.position) && !drag) {
-        positionChanged = true;
-        const value = changes[pref.position].newValue;
-        position = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.4; place();
-      }
+      if (Object.hasOwn(changes, pref.theme)) { themeChanged = true; applyTheme(changes[pref.theme].newValue); }
     });
-    place();
+    dock.place();
     $("#sfsh-dock-toggle", panel).addEventListener("click", () => setOpened(false));
     panel.addEventListener("keydown", event => {
       if (event.key === "Escape") { event.stopPropagation(); setOpened(false); }

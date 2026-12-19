@@ -1,8 +1,20 @@
 # Changelog
 
-## 3.0.0 — Release candidate (unreleased)
+## 3.1.0 — Release candidate
 
-Planned first public release, based on v2.54 and Security Test 6.
+- Harden supported Salesforce origin and same-org navigation validation; replace incomplete hostname substring checks.
+- Integrate opt-in Classic/Lightning interface switching with independent dock and fixed direction icons; standalone switcher remains available.
+- Add toolbar settings with toggles for ID conversion, coverage and interface switching.
+- Add per-org dock edge, drag position, colour, size, opacity and six icon choices each for metadata search and coverage. Keep the switcher icons fixed.
+- Offer Light (default), Dark and Terminal themes, preserving saved preferences. Consolidate theme control in Settings.
+- Add Clear Trace Flags options for all accessible user trace flags, Developer Console flags only, or own trace flags. Keep Clear All Logs, with independent log and trace flag deletion.
+- Use validated, session- and document-bound deletion snapshots and count confirmation. Log queries do not retrieve log-owner IDs. No separate user-name lookup or selection interface.
+- No additional browser permissions or hosts. Existing metadata cache exclusions remain in place.
+- Maintainer-reported functional tests passed in Chrome and Edge across incremental builds. Repository CodeQL and secret scanning and store privacy review are pending.
+
+## 3.0.0 — First public release
+
+First public release, based on v2.54 and Security Test 6.
 
 - Advanced metadata search across 22 supported categories, with navigation and supported creation shortcuts.
 - Draggable search dock, organization-specific preferences, indexing progress and cache controls.

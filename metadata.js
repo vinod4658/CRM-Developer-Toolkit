@@ -42,6 +42,23 @@
     return `${location.protocol}//${location.host}`;
   }
 
+  // Accept only HTTPS Salesforce application origins, with a complete
+  // domain-label boundary and no credentials or non-default port.
+  function salesforceOrg(url) {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== "https:" || u.port || u.username || u.password) return null;
+      const match = /^([a-z0-9-]+(?:\.[a-z0-9-]+)*)\.(my\.salesforce(?:-setup)?\.com|lightning\.(?:force|salesforce)\.com)$/i.exec(u.hostname);
+      return match ? {org: match[1].toLowerCase(), domain: match[2].toLowerCase(), path: u.pathname} : null;
+    } catch (_) { return null; }
+  }
+  function isLightningInterface() {
+    const site = salesforceOrg(location.href);
+    return Boolean(site && (site.domain === "my.salesforce-setup.com" ||
+      site.domain === "lightning.force.com" || site.domain === "lightning.salesforce.com" ||
+      site.path.startsWith("/lightning/")));
+  }
+
   function safeText(value) {
     return String(value ?? "").replace(/\s+/g, " ").trim();
   }
@@ -854,7 +871,7 @@
   function creationShortcut(type) {
     if (!Object.hasOwn(creationRoutes, type)) return null;
     const [label, section, classicPath] = creationRoutes[type];
-    const lightning = location.hostname.endsWith(".my.salesforce-setup.com") || location.hostname.includes(".lightning.force.com") || location.pathname.startsWith("/lightning/");
+    const lightning = isLightningInterface();
     const path = `/lightning/setup/${section}/home`;
     const host = location.hostname.replace(/\.my\.salesforce(?:-setup)?\.com$/, ".lightning.force.com");
     let nativePath = classicPath;
@@ -874,7 +891,7 @@
   }
 
   function navigationUrl(record) {
-    const lightning = (location.hostname.endsWith(".my.salesforce-setup.com") || location.hostname.includes(".lightning.force.com")) || location.pathname.startsWith("/lightning/");
+    const lightning = isLightningInterface();
     if (["flows","customFields","customTabs","recordTypes","validationRules"].includes(record.type)) {
       if (!/^[a-zA-Z0-9]{15}(?:[a-zA-Z0-9]{3})?$/.test(record.id)) return "";
       const id = record.id.slice(0,15);
@@ -943,13 +960,12 @@
     }
     if (record.type === "customMetadata") {
       if (!/^01I[a-zA-Z0-9]{12}(?:[a-zA-Z0-9]{3})?$/.test(record.id || "")) return "";
-      const lightning = (location.hostname.endsWith(".my.salesforce-setup.com") || location.hostname.includes(".lightning.force.com")) || location.pathname.startsWith("/lightning/");
+      const lightning = isLightningInterface();
       return absoluteUrl(lightning ? `/lightning/setup/CustomMetadata/page?address=${encodeURIComponent(`/${record.id}`)}` : `/${record.id}`);
     }
     // Open the selected Apex metadata record, not the Apex Classes home page.
     if ((record.type === "apex" || record.type === "triggers") && record.id) {
-      const isLightning = (location.hostname.endsWith(".my.salesforce-setup.com") || location.hostname.includes(".lightning.force.com")) ||
-        location.pathname.startsWith("/lightning/");
+      const isLightning = isLightningInterface();
       if (isLightning) {
         const setupPage = record.type === "triggers" ? "ApexTriggers" : "ApexClasses";
         return absoluteUrl(`/lightning/setup/${setupPage}/page?address=${encodeURIComponent(`/${record.id}`)}`);
@@ -978,8 +994,8 @@
 
   function validateNavigation(value, depth=0) {
     if(!value||value.length>8192||depth>3||/[\\\x00-\x20]/.test(value)) return "";
-    try {const u=new URL(value,orgBase()); const org=h=>h.replace(/\.my\.salesforce(?:-setup)?\.com$|\.lightning\.(?:force|salesforce)\.com$/i,"");
-      if(u.protocol!=="https:"||u.port||u.username||u.password||u.hash||org(u.hostname)!==org(location.hostname)||! /\.(?:my\.salesforce(?:-setup)?\.com|lightning\.(?:force|salesforce)\.com)$/.test(u.hostname)) return "";
+    try {const u=new URL(value,orgBase()); const source=salesforceOrg(location.href), target=salesforceOrg(u.href);
+      if(!source||!target||source.org!==target.org||u.hash) return "";
       if(!/^\/(?:[a-zA-Z0-9]{3}|[a-zA-Z0-9]{15}(?:[a-zA-Z0-9]{3})?|lightning\/setup\/[a-zA-Z0-9_/%.-]+|(?:setup|p|_ui|ui)\/[a-zA-Z0-9_/.%-]+|layouteditor\/layoutEditor\.apexp|visualEditor\/appBuilder\.app|builder_platform_interaction\/flowBuilder\.app)$/.test(u.pathname)||/%(?:2e|2f|5c)/i.test(u.pathname)) return "";
       if(new Set([...u.searchParams.keys()].map(k=>k.toLowerCase())).size!==[...u.searchParams].length)return "";
       for(const [k,v] of u.searchParams) {if(/^(address|retURL)$/i.test(k)){if(!v.startsWith('/')||v.startsWith('//')||!validateNavigation(v,depth+1))return "";} else if(!/^(id|type|setupid|lid|pageId|flowId)$/i.test(k)||! /^[a-zA-Z0-9_]+$/.test(v)) return "";}

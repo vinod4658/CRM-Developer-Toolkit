@@ -6,7 +6,7 @@ Supports Salesforce Classic and Lightning Experience in Google Chrome and Micros
 
 ## Current Version
 
-**v3.0.0**
+**v3.1.0 (release candidate; pending repository scans and store submission)**
 
 ## Features
 
@@ -20,18 +20,25 @@ Supports Salesforce Classic and Lightning Experience in Google Chrome and Micros
 - Refresh metadata and clear the local metadata cache.
 
 ### Customizable Interface
-- Compact, draggable floating search dock.
-- Light and dark themes.
+- Independently draggable metadata search, code coverage and opt-in interface-switching docks.
+- Browser toolbar settings with feature switches for the local ID converter, coverage and interface switcher.
+- Per-organization side, colour, size, opacity, six search icon choices and six coverage icon choices. The switcher retains the original direction icons.
+- Select a dock edge, then drag along that edge; appearance settings can be reset.
+- Interface switching uses the native same-origin Salesforce switch URL, with no new API calls.
+- Light, Dark and Terminal (black and green) themes. Light is the default when no explicit theme preference exists; saved preferences are retained.
 - Organization-specific theme and dock position preferences.
 - Support for both Classic and Lightning interfaces.
 
 ### Debug Logs Management
 - View the total number of debug logs.
-- Bulk delete debug logs using the **Clear All Logs** feature.
+- Clear all accessible debug logs.
+- Clear user trace flags: all, Developer Console, or your own.
+- User trace flag deletion is restricted to USER_DEBUG and DEVELOPER_LOG. Class/trigger trace-level overrides and debug levels are not deleted.
+- Confirm the exact snapshot count before deletion. New records created after the snapshot are not included.
 - Confirmation required before deletion.
 - Supports Classic and Lightning.
 
-Debug log deletion is irreversible. Use this feature only with appropriate authorization.
+Debug log and trace flag deletion is irreversible through the extension. Use this feature only with appropriate authorization.
 
 ### Apex Code Coverage
 - On-demand coverage highlighting for Apex Classes and Apex Triggers.
@@ -47,16 +54,7 @@ Debug log deletion is irreversible. Use this feature only with appropriate autho
 
 ## Installation
 
-### Official Browser Stores (Recommended)
-
-CRM Developer Toolkit is available for free on both official browser stores:
-
-- [Install from Chrome Web Store](https://chromewebstore.google.com/detail/crm-developer-toolkit/jdmpnenhbgckeoellnkhmpopmldicpmg)
-- [Install from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/crm-developer-toolkit/lgbkibgdljkgcojiicjjjlkohlhopddk)
-
-Store installations receive updates through the browser's extension update mechanism, subject to browser and organization policies.
-
-### Manual Installation (For Development and Testing)
+### Manual Installation
 
 1. Download and extract the extension ZIP.
 2. Open `chrome://extensions` or `edge://extensions`.

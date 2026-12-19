@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Version 3.0.0 is the intended first supported public release. Earlier development builds are not supported for public use.
+Version 3.0.0 is the current published release. Version 3.1.0 is a release candidate pending repository scans and store submission. Earlier development builds are not supported for public use.
 
 ## Reporting a Vulnerability
 
@@ -16,8 +16,30 @@ The extension uses existing Salesforce session credentials for authenticated req
 
 Use least-privilege accounts and test destructive operations only in authorized test environments. See [PRIVACY.md](PRIVACY.md) for data handling information.
 
-## Release Verification
+## v3.1.0 release verification
 
-The release candidate is based on Security Test 6 (v2.54), with a subsequent cache privacy change excluding both record-navigation categories. Earlier manual results apply to the earlier runtime. The maintainer subsequently reported four passing targeted Chrome privacy scenarios: both record-navigation categories absent from IndexedDB, definition cache retention, and cache exclusion after reload with search and navigation working. Removal of the old Custom Settings record cache was observed. The latest runtime has not undergone a complete repeat of the earlier regression suite or targeted Edge privacy testing. The maintainer reported 27 passing manual scenarios across successive corrected builds (19 Chrome, 6 Edge, and 2 additional logout scenarios). In the additional tests, indexing stopped after session invalidation and coverage highlighting and its dock disappeared after logout. Eight targeted automated tests with mocked browser/API responses and a malformed-HTML benchmark were previously reported as passing. ZIP integrity and JavaScript syntax were rechecked for this packaging step.
+### Local checks
 
-These results do not establish exhaustive security assurance. Exact in-flight response ordering, all cache transaction interleavings, and complete item-by-item verification of the historical 62-point checklist remain unverified. The maintainer accepted the previously documented security limitations before the privacy change. This package is not an independent security certification; the new cache migration has not been exhaustively tested across browser interruption and concurrency scenarios.
+- 512 mocked navigation and origin assertions: passed.
+- 87 preference, scope and interface-switch route assertions: passed.
+- 72 mocked debug-management assertions: passed.
+- Mock dock and popup interaction suites and JavaScript syntax checks: passed.
+- Package integrity, baseline permission/host comparison, expected runtime files and common hardcoded-secret pattern check: passed.
+- HTTPS and parsed, complete-domain validation remain required for supported Salesforce origins. Sessions and cache scopes remain isolated. The eight sensitive categories are still excluded from persistence; source bodies are stripped.
+- Debug deletion uses fixed worker-generated queries, verified ID formats, session/document-bound snapshots, explicit confirmation and revalidation. Log and trace flag deletion are separate; no new permissions.
+
+### Manual verification reported by maintainer
+
+- Chrome: metadata search/navigation in Classic and Lightning after hostname hardening; popup feature toggles, independent dock customization, theme persistence, native interface switching and coverage; debug log and trace flag deletion and cancellation in Classic; consolidated deletion in Lightning.
+- Edge: settings/appearance including the revised Light default and additional icons; core Salesforce search/navigation, coverage, interface switching and ID conversion; consolidated Classic/Lightning Debug Logs verification.
+- These reports apply to the successive test builds, not an independent exhaustive check of every feature or every race condition. The final candidate uses the same runtime JavaScript and CSS as Appearance Test 9.
+
+### Pending before publication
+
+- GitHub CodeQL analysis of this exact source revision, and GitHub secret-scanning review. The local environment does not have CodeQL or a dedicated secret-scanning CLI; the local pattern check is not a substitute.
+- Public privacy policy and both store privacy declarations: disclose current-user profile and trace flag identifier processing, including local-only processing, before releasing the new functionality.
+- Final release packaging and store approval.
+
+### Residual limitations
+
+The extension uses the authenticated Salesforce session with the user's existing permissions. Session cleanup and API interruption checks reduce risk, but cannot guarantee rollback or immediate data cleanup for all browser and network interruption sequences. Snapshot verification cannot make Salesforce requests atomic; concurrent org changes remain possible. Destructive operations should be used only with authorization. This is not a security certification.

@@ -1,0 +1,9 @@
+.crm-debug-manager{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px;margin-left:8px;vertical-align:middle;font:12px Arial,sans-serif;color:#181818}
+.crm-debug-action{cursor:pointer;white-space:nowrap}.crm-debug-action:disabled{cursor:wait;opacity:.55}
+.crm-debug-stats{font:normal 12px Arial,sans-serif;color:#555;margin-left:5px;white-space:nowrap;vertical-align:baseline}
+.crm-debug-status{font:12px Arial,sans-serif;color:#333}
+.crm-debug-menu-anchor{position:relative;display:inline-flex}
+.crm-debug-menu[hidden]{display:none!important}
+.crm-debug-menu{position:absolute;top:calc(100% + 5px);left:0;min-width:220px;padding:5px;display:flex;flex-direction:column;gap:3px;background:white;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 22px #0003;z-index:2147483000}
+.crm-debug-menu .crm-debug-action{border:0;border-radius:5px;background:white;color:#18263b;padding:9px 10px;text-align:left;font:12px Arial,sans-serif}
+.crm-debug-menu .crm-debug-action:hover,.crm-debug-menu .crm-debug-action:focus-visible{background:#e9f1fb;outline:none}

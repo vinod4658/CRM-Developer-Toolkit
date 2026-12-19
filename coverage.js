@@ -1,8 +1,8 @@
 (()=>{
-let current=null, ui=null, generation=0, shown=false, busy=false;
+let current=null, ui=null, dock=null, generation=0, shown=false, busy=false, enabled=false;
 const modified=new Map(), wrappers=new Set();
 const clear=()=>{for(const [e,cls] of modified)e.classList.remove(cls);modified.clear();for(const e of wrappers)if(e.parentNode)e.replaceWith(...e.childNodes);wrappers.clear();shown=false;};
-function reset(){generation++;clear();ui?.remove();ui=null;busy=false;}
+function reset(){generation++;clear();dock?.destroy();dock=null;ui?.remove();ui=null;busy=false;pendingProbe=null;}
 // Only use viewers with explicit, contiguous line numbers; never guess line offsets.
 function classicViewer(){
  for(const table of document.querySelectorAll('table[id$=":codeTable"]')){
@@ -39,13 +39,12 @@ function paintRecord(rec){
 }
 function mount(){
  const id=coverageRecord(location.href);if(id!==current){reset();current=id;}
- if(!isTop||!id||ui?.isConnected||blocked)return;
- const stack=document.getElementById('sfsh-dock-stack');if(!stack)return;
+ if(!enabled||!isTop||!id||ui?.isConnected||blocked)return;
+ dock?.destroy();
  const b=document.createElement('button');ui=b;b.type='button';b.id='crm-cov-dock';label(b,'Show Code Coverage');b.setAttribute('aria-pressed','false');
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','16');svg.setAttribute('height','16');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');svg.setAttribute('aria-hidden','true');
- const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','m8 6-6 6 6 6m8-12 6 6-6 6m-2-16-4 20');svg.append(path);b.append(svg);stack.append(b);
+ document.body.append(b);dock=CRM_DOCK.attach(b,'coverage');
  b.addEventListener('click',async e=>{
-  if(!e.isTrusted||busy||blocked||current!==coverageRecord(location.href))return;
+  if(!e.isTrusted||!enabled||busy||blocked||current!==coverageRecord(location.href))return;
   const token=++generation, hide=b.getAttribute('aria-pressed')==='true';busy=true;b.disabled=true;label(b,hide?'Hiding coverage…':'Loading coverage…');
   try{const r=await chrome.runtime.sendMessage({type:'SFSH_COVERAGE_DOCK',hide});if(token!==generation||current!==coverageRecord(location.href)||blocked)return;if(!r?.ok)throw new Error(r?.error||'Coverage unavailable');if(r.summary){const {covered,uncovered}=r.summary;label(b,`Code Coverage: ${Math.round(100*covered/(covered+uncovered))}% — Covered: ${covered}, Uncovered: ${uncovered}. Line-level coverage unavailable. Run Apex tests to refresh coverage.`);return;}b.setAttribute('aria-pressed',String(!hide));label(b,hide?'Show Code Coverage':r.allRed?'Code Coverage: 0% — All source lines highlighted red (visual fallback). Click to hide.':'Hide Code Coverage');}
   catch(err){if(token===generation)label(b,err.message||'Coverage unavailable');}
@@ -55,12 +54,12 @@ function mount(){
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(s.id!==chrome.runtime.id)return;
  if(m?.type==='SFSH_CACHE_INVALIDATED'){reset();current=null;blocked=true;return;}
- if(blocked)return;
+ if(blocked||!enabled)return;
  if(m?.type==='SFSH_COVERAGE_PROBE'){
   const id=coverageRecord(location.href);
   if(!id||id.slice(0,15)!==m.id||typeof m.nonce!=='string'||!(m.hide?shown:viewer()))return;
   chrome.runtime.sendMessage({type:'SFSH_COVERAGE_READY',nonce:m.nonce}).then(r=>{
-   if(r?.ok&&!blocked&&coverageRecord(location.href)?.slice(0,15)===m.id){pendingProbe={nonce:m.nonce,href:location.href,expires:Date.now()+5000};reply({ready:true});}
+   if(r?.ok&&enabled&&!blocked&&coverageRecord(location.href)?.slice(0,15)===m.id){pendingProbe={nonce:m.nonce,href:location.href,expires:Date.now()+5000};reply({ready:true});}
   }).catch(()=>{});return true;
  }
  if(m?.type!=='SFSH_COVERAGE_PAINT'||!pendingProbe||pendingProbe.nonce!==m.nonce||pendingProbe.href!==location.href||pendingProbe.expires<Date.now())return;
@@ -73,10 +72,13 @@ let scheduled=false;
 const observer=new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;mount();});}});
 function routeChanged(){
  observer.disconnect();mount();
- if(!blocked&&isTop&&coverageRecord(location.href))observer.observe(document.documentElement,{childList:true,subtree:true});
+ if(enabled&&!blocked&&isTop&&coverageRecord(location.href))observer.observe(document.documentElement,{childList:true,subtree:true});
 }
 window.navigation?.addEventListener('currententrychange',routeChanged);
 window.addEventListener('popstate',routeChanged);
 window.addEventListener('pageshow',routeChanged);
-routeChanged();
+let preferenceChanged=false;
+function applyFeatures(raw){const next=CRM_PREF.features(raw).coverage;if(next!==enabled){enabled=next;if(!enabled)reset();routeChanged();}}
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.hasOwn(changes,CRM_PREF.featureKey)){preferenceChanged=true;applyFeatures(changes[CRM_PREF.featureKey].newValue);}});
+chrome.storage.local.get(CRM_PREF.featureKey).then(saved=>{if(!preferenceChanged)applyFeatures(saved[CRM_PREF.featureKey]);}).catch(()=>{});
 })();
